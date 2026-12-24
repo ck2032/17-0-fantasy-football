@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "players": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['name', 't'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40 && newData.val().matches(/^[^<>]+$/)" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "entries": {
+      ".read": true,
+      ".indexOn": "t",
+      "$id": {
+        ".write": "auth != null && newData.exists() && newData.child('p').val() === auth.uid && (!data.exists() || (data.child('p').val() === auth.uid && data.child('w').val() === newData.child('w').val() && data.child('a').val() === newData.child('a').val() && data.child('t').val() === newData.child('t').val()))",
+        ".validate": "newData.hasChildren(['p', 'n', 't', 'w', 'a', 'sc', 'mode', 'rr', 'l'])",
+        "p": { ".validate": "newData.isString()" },
+        "n": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "t": { ".validate": "newData.isNumber() && newData.val() > 1700000000000 && newData.val() < now + 86400000" },
+        "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 17 && newData.val() % 1 === 0" },
+        "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+        "sc": { ".validate": "newData.val() === 'std'" },
+        "mode": { ".validate": "newData.val() === 'open' || newData.val() === 'blind'" },
+        "rr": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "l": { "$i": { ".validate": "$i.matches(/^[0-8]$/) && newData.isString() && newData.val().length <= 80" } },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

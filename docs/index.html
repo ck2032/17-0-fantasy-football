@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>17-0 fantasy football</title>
+<meta name="description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
+<meta property="og:title" content="17-0 fantasy football">
+<meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p id="pres">Presented by Henduel</p>
+  <h1>17-0 fantasy football</h1>
+  <p>Spin a team and a decade, draft one player, fill nine slots. Then try to win all 17 weeks.</p>
+  <div class="opts">
+    <fieldset id="scoring"><legend>Scoring</legend>
+      <button type="button" data-v="std">ESPN standard</button><button type="button" data-v="ppr">PPR</button></fieldset>
+    <fieldset id="mode"><legend>Stats</legend>
+      <button type="button" data-v="open">Shown</button><button type="button" data-v="blind">Hidden</button></fieldset>
+    <button type="button" id="toBoard">Leaderboard</button>
+    <button type="button" id="newS">New season</button>
+  </div>
+</header>
+<main>
+  <section id="machine" aria-label="Slot machine">
+    <div class="board">
+      <div class="reel wide"><span>Team</span><div class="win"><div class="strip" id="rTeam"></div></div></div>
+      <div class="reel"><span>Era</span><div class="win"><div class="strip" id="rEra"></div></div></div>
+    </div>
+    <div class="acts">
+      <button type="button" id="spin" class="go">Spin</button>
+      <button type="button" id="reTeam">New team <b></b></button>
+      <button type="button" id="reEra">New era <b></b></button>
+    </div>
+    <p id="msg" role="status">Loading 56 seasons of players…</p>
+  </section>
+  <section id="lineup" aria-label="Your lineup">
+    <div class="sum"><h2>Your lineup</h2><p id="proj"></p></div>
+    <ol id="slots"></ol>
+  </section>
+  <section id="pool" hidden>
+    <div class="ph"><h2 id="poolT"></h2><label for="q">Find a player</label><input id="q" type="search" autocomplete="off"></div>
+    <div id="tabs" role="group" aria-label="Position"></div>
+    <ul id="list"></ul>
+  </section>
+  <section id="season" hidden>
+    <div id="rec" aria-live="polite"></div>
+    <p id="saved" role="status"></p>
+    <div class="acts"><button type="button" id="again" class="go">New season</button><button type="button" id="replay">Same team, new schedule</button><button type="button" id="copy">Copy result</button></div>
+    <ol id="weeks"></ol>
+  </section>
+  <section id="league" aria-label="Leaderboard">
+    <div class="lh"><h2>Leaderboard</h2><p id="me"></p><button type="button" id="rename" hidden>Change name</button></div>
+    <div class="lf">
+      <fieldset id="lbView"><legend>Show</legend><button type="button" data-v="players">Players</button><button type="button" data-v="best">Best seasons</button><button type="button" data-v="new">Latest</button></fieldset>
+    </div>
+    <p id="lbNote" role="status"></p>
+    <div id="lbBody"></div>
+    <button type="button" id="lbMore" hidden></button>
+  </section>
+</main>
+<dialog id="huh" aria-label="PPR is not an option"><div><img src="img/ppr.png" alt="A smiling, confused man surrounded by question marks"><button type="button" id="huhBack">Back</button></div></dialog>
+<dialog id="gate" aria-labelledby="gateT">
+  <form id="unForm">
+    <h2 id="gateT">Pick a username</h2>
+    <p>Every season you finish is recorded under this name. Anyone who can open this game can see the leaderboard.</p>
+    <label for="un">Username</label>
+    <input id="un" type="text" maxlength="30" autocomplete="nickname" spellcheck="false" aria-describedby="unErr">
+    <p id="unErr" role="alert"></p>
+    <div class="acts"><button type="submit" id="unGo" class="go">Start playing</button><button type="button" id="unCancel" hidden>Cancel</button></div>
+  </form>
+</dialog>
+<footer>
+  <p id="best"></p>
+  <details><summary>How it works</summary>
+    <p>Each player is represented by his best season for that franchise in that decade, by fantasy points per game. A season counts if he played at least 60% of the schedule. Eras of 14, 16 and 17 games compare fairly because everything is per game.</p>
+    <p>Weekly scores vary around that average by as much as real players at that position did from 1999 to 2025. Your 17 opponents are all-decade teams: the best nine from one franchise and era, such as the 1990s Cowboys. They get harder as the season goes on. You can swap one team and one era per draft.</p><p>Going 17-0 is meant to be rare. In testing, always taking the best scorer went undefeated about 1 time in 100, and drafting with position scarcity in mind about 3 in 100.</p>
+    <p>Every finished season is posted to the leaderboard, including reruns of the same team, which are labeled.</p>
+  </details>
+  <details><summary>Scoring rules</summary>
+    <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. Catches score nothing on their own.</p>
+    <p><b>Kickers:</b> 3 points for field goals under 40 yards, 4 from 40 to 49, 5 from 50 to 59, 6 from 60 or more, −1 per miss, 1 per extra point.</p>
+    <p><b>D/ST:</b> 1 per sack, 2 per interception, fumble recovery, safety or blocked kick, 6 per touchdown. Points allowed score from +5 (shutout) to −5 (46 or more). Yards allowed score from +5 (under 100) to −7 (550 or more).</p>
+  </details>
+  <details><summary>Where the numbers come from</summary>
+    <p>1999 to 2025 uses week-by-week statistics from nflverse. 1970 to 1998 uses season totals from Pro-Football-Reference and NFL.com as collected in public datasets, plus box scores from 1978 for defenses.</p>
+    <p>Some older numbers were never recorded, so entries marked “est.” are partly estimated:</p>
+    <ul>
+      <li>Kickers before 1991, and a few after: field goal distances are missing, so kicks count 3 points each apart from the season long.</li>
+      <li>Defenses 1978 to 1998: return touchdowns are worked out from team scoring. Safeties are left out.</li>
+      <li>Defenses 1970 to 1977: sacks and return touchdowns are set to the league average for 1978 to 1980, and points and yards are scored from season averages.</li>
+    </ul>
+    <p>Before 1994 only total fumbles were kept, so half are counted as lost. Two-point conversions before 1999 are not included. Some kickers from before 1999 are missing from the source.</p>
+    <p>Helmets show each franchise’s current logo, whatever the era. Logos are trademarks of their teams.</p>
+    <p>An unofficial fan game, not connected to the NFL or ESPN.</p>
+  </details>
+  <p id="by">Powered by EyeGAC</p>
+</footer>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="leaderboard.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
