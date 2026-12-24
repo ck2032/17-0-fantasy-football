@@ -8,6 +8,8 @@ Run locally:
 python3 -m http.server 8000
 ```
 
+Edit the files in `src/`; the copies in the repository root are the built website.
+
 - `index.html`, `style.css`, `game.js`: the game, no build step
 - `leaderboard.js`: username gate and shared leaderboard (needs the Claude artifact database; elsewhere it shows only this device's seasons)
 - `data/players.json`: one row per player's best season for a franchise and decade:
@@ -22,11 +24,11 @@ python3 -m http.server 8000
 
 ## Website version
 
-`web/` holds what the standalone site adds: Firebase config, storage adapter, database rules and the vendored Firebase 13.5.1 files.
+`src/web/` holds what the standalone site adds: Firebase config, storage adapter, database rules and the vendored Firebase 13.5.1 files.
 
-1. Put the project's `firebaseConfig` values in `web/config.js`.
-2. Publish `web/database.rules.json` under Realtime Database > Rules, and enable Anonymous sign-in.
-3. Build the site into `docs/`, which GitHub Pages serves:
+1. Put the project's `firebaseConfig` values in `src/web/config.js`.
+2. Publish `src/web/database.rules.json` under Realtime Database > Rules, and enable Anonymous sign-in.
+3. Build the site into the repository root, which GitHub Pages serves:
 
 ```bash
 python3 scripts/build_site.py

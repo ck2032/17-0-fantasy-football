@@ -1,6 +1,6 @@
-"""Assembles the standalone website into docs/ (the folder GitHub Pages serves). Usage: python3 scripts/build_site.py [out_dir]"""
+"""Assembles the standalone website from src/ into the repository root, which GitHub Pages serves. Usage: python3 scripts/build_site.py [out_dir]"""
 import os, re, shutil, sys
-R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); O = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else f'{R}/docs')
+T = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = f'{T}/src'; O = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else T)
 os.makedirs(O, exist_ok=True)
 for f in ('style.css', 'game.js', 'leaderboard.js', 'web/config.js', 'web/store.js'): shutil.copy(f'{R}/{f}', O)
 for d in ('data', 'logos', 'img', 'web/vendor'): shutil.copytree(f'{R}/{d}', f'{O}/{os.path.basename(d)}', dirs_exist_ok=True)

@@ -10,7 +10,7 @@ from collections import defaultdict
 import pandas as pd
 
 RAW = sys.argv[1]
-OUT = os.path.join(os.path.dirname(__file__), '..', 'data')
+OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'data')
 FDP, NFLCOM, BOX = f'{RAW}/gh/data', f'{RAW}/gh/y_NFL-data-hacking', f'{RAW}/gh/nfl-data'
 
 FR = {  # franchise id -> nickname used in the raw files

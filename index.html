@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>17-0 fantasy football</title>
-<meta name="claude:search" content="A fantasy football draft game in the style of 82-0 and 17-0. Spin two slot reels for an NFL team and a decade, draft one real player into QB, RB, WR, TE, D/ST or K, and repeat nine times. The roster then plays a simulated 17-week season against all-decade NFL team lineups, scored with ESPN standard rules. Players choose a username and every season posts to a shared leaderboard. Looks like a stadium scoreboard over a chalked field.">
+<meta name="description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
+<meta property="og:title" content="17-0 fantasy football">
+<meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -97,6 +100,11 @@
   </details>
   <p id="by">Powered by EyeGAC</p>
 </footer>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
 <script src="leaderboard.js"></script>
 <script src="game.js"></script>
 </body>
