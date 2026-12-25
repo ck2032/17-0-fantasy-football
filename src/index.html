@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>17-0 fantasy football</title>
+<title>17-0 Fantasy Football</title>
 <meta name="claude:search" content="A fantasy football draft game in the style of 82-0 and 17-0. Spin two slot reels for an NFL team and a decade, draft one real player into QB, RB, WR, TE, D/ST or K, and repeat nine times. The roster then plays a simulated 17-week season against all-decade NFL team lineups, scored with ESPN standard or PPR rules. Players create a profile to post seasons to a shared leaderboard. Looks like a stadium scoreboard over a chalked field.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>17-0 fantasy football</h1>
+  <h1>17-0 Fantasy Football</h1>
   <p>Spin a team and a decade, draft one player, fill nine slots. Then try to win all 17 weeks.</p>
   <div class="opts">
     <fieldset id="scoring"><legend>Scoring</legend>
@@ -23,6 +23,7 @@
   </div>
 </header>
 <main>
+  <div id="field" aria-hidden="true"><i class="up" style="top:10%"><b><s>1</s><s>0</s></b><b><s>1</s><s>0</s></b></i><i class="up" style="top:20%"><b><s>2</s><s>0</s></b><b><s>2</s><s>0</s></b></i><i class="up" style="top:30%"><b><s>3</s><s>0</s></b><b><s>3</s><s>0</s></b></i><i class="up" style="top:40%"><b><s>4</s><s>0</s></b><b><s>4</s><s>0</s></b></i><i class="" style="top:50%"><b><s>5</s><s>0</s></b><b><s>5</s><s>0</s></b></i><i class="dn" style="top:60%"><b><s>4</s><s>0</s></b><b><s>4</s><s>0</s></b></i><i class="dn" style="top:70%"><b><s>3</s><s>0</s></b><b><s>3</s><s>0</s></b></i><i class="dn" style="top:80%"><b><s>2</s><s>0</s></b><b><s>2</s><s>0</s></b></i><i class="dn" style="top:90%"><b><s>1</s><s>0</s></b><b><s>1</s><s>0</s></b></i></div>
   <section id="machine" aria-label="Slot machine">
     <div class="board">
       <div class="reel wide"><span>Team</span><div class="win"><div class="strip" id="rTeam"></div></div></div>

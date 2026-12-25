@@ -1,4 +1,4 @@
-# 17-0 fantasy football
+# 17-0 Fantasy Football
 
 Spin a team and a decade, draft one real player per spin, fill QB, 2 RB, 3 WR, TE, D/ST and K, then play 17 weeks.
 

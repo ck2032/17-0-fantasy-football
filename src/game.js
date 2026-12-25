@@ -196,7 +196,7 @@ $('newS').onclick = () => {
 $('again').onclick = reset; $('replay').onclick = finish;
 $('copy').onclick = async () => {
   const w = S.res.filter(r => r.a > r.b).length;
-  const t = `17-0 fantasy football: ${w}-${17 - w}\n` + S.picks.map((p, i) => `${LABEL(SLOTS[i])} ${title(p)} (${p.y})`).join('\n');
+  const t = `17-0 Fantasy Football: ${w}-${17 - w}\n` + S.picks.map((p, i) => `${LABEL(SLOTS[i])} ${title(p)} (${p.y})`).join('\n');
   try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Copy failed'; }
   setTimeout(() => { $('copy').textContent = 'Copy result'; }, 1500);
 };

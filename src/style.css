@@ -2,13 +2,28 @@
 :root{color-scheme:dark;--turf:#1f6b3a;--turf2:#1b6034;--deep:#0f3a20;--board:#14211a;--cell:#0b140f;--chalk:#f6f4e8;--dim:#bcd0bf;--flag:#ffd23c;--loss:#ff9d8a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;color:var(--chalk);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(180deg,var(--turf) 0 140px,var(--turf2) 140px 280px)}
+body{margin:0;color:var(--chalk);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;background:var(--deep)}
 h1,h2,.reel,.go,.pos,.pts,#rec strong{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
 h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
 h2{font-size:26px;line-height:1.1;margin:0;font-weight:700}
 p{margin:0}
-header,main,footer{max-width:1180px;margin:auto;padding:0 max(16px,3vw)}
-header{padding-top:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 32px;align-items:end}
+/* the page is a football field: header and footer are the end zones, and #field stretches 100 yards between them */
+body{--g:max(16px,3vw,calc(50vw - 590px + 3vw))}
+header,main,footer{padding:0 var(--g)}
+header,footer{background:repeating-linear-gradient(135deg,#0f3a20 0 26px,#123f24 26px 52px)}
+header{border-bottom:5px solid var(--chalk);box-shadow:0 3px 0 var(--chalk);position:relative;z-index:1}footer{border-top:8px solid var(--chalk)}
+main{position:relative;isolation:isolate}
+#field{container-type:size;position:absolute;inset:0;z-index:-1;overflow:hidden;background:
+repeating-linear-gradient(180deg,rgb(246 244 232/.75) 0 2px,transparent 2px 1%) left/clamp(5px,calc(var(--g)*.12),16px) 100% no-repeat,
+repeating-linear-gradient(180deg,rgb(246 244 232/.75) 0 2px,transparent 2px 1%) right/clamp(5px,calc(var(--g)*.12),16px) 100% no-repeat,
+repeating-linear-gradient(180deg,rgb(246 244 232/.6) 0 3px,transparent 3px 5%),
+repeating-linear-gradient(180deg,var(--turf) 0 10%,var(--turf2) 10% 20%)}
+#field i{position:absolute;left:0;right:0;height:3px;font:800 max(15px,min(calc(var(--g)*.6),4.4cqh,60px))/1 "Barlow Condensed","Arial Narrow",sans-serif;color:rgb(246 244 232/.85)}
+#field b{position:absolute;top:50%;left:calc(var(--g)/2);display:flex;gap:.22em;font-weight:inherit;transform:translate(-50%,-50%) rotate(90deg)}
+#field b+b{left:auto;right:calc(var(--g)/2);transform:translate(50%,-50%) rotate(-90deg)}
+#field s{text-decoration:none}
+#lineup{background:var(--deep);border-radius:10px;padding:14px 16px}
+header{padding-block:24px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 32px;align-items:end}
 header p{grid-column:1}
 .opts{margin-top:6px;display:flex;gap:16px;flex-wrap:wrap}
 fieldset{border:0;padding:0;margin:0;display:flex}
@@ -112,8 +127,8 @@ dialog form p{margin:0}dialog small{display:block;margin-top:4px;color:var(--dim
 .opts>button{align-self:end;min-height:44px}
 .links{display:grid;justify-items:start}.links button{background:none;border:0;padding:10px 0;color:var(--chalk);text-decoration:underline;text-underline-offset:3px;text-align:left}#join{margin-bottom:14px}
 #unErr{color:var(--loss);min-height:1.5em;font-weight:600}
-footer{padding-bottom:40px}
-footer details{border-top:2px solid rgb(246 244 232/.45);max-width:860px}
+footer{padding-block:16px 40px}
+footer details+details{border-top:2px solid rgb(246 244 232/.45);max-width:860px}
 footer summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 footer details p,footer details ul{margin:0 0 12px;max-width:70ch}
 
