@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>17-0 fantasy football</title>
+<title>17-0 Fantasy Football</title>
 <meta name="description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
-<meta property="og:title" content="17-0 fantasy football">
+<meta property="og:title" content="17-0 Fantasy Football">
 <meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=c99af5bd">
+<link rel="stylesheet" href="style.css?v=fae7e347">
 </head>
 <body>
 <header>
-  <h1>17-0 fantasy football</h1>
+  <h1>17-0 Fantasy Football</h1>
   <p>Spin a team and a decade, draft one player, fill nine slots. Then try to win all 17 weeks.</p>
   <div class="opts">
     <fieldset id="scoring"><legend>Scoring</legend>
-      <button type="button" data-v="std">ESPN standard</button><button type="button" data-v="ppr">PPR</button></fieldset>
+      <button type="button" data-v="std">Standard</button><button type="button" data-v="ppr">PPR</button></fieldset>
     <fieldset id="mode"><legend>Stats</legend>
       <button type="button" data-v="open">Shown</button><button type="button" data-v="blind">Hidden</button></fieldset>
     <button type="button" id="toBoard">Leaderboard</button>
@@ -26,6 +26,7 @@
   </div>
 </header>
 <main>
+  <div id="field" aria-hidden="true"><i class="up" style="top:10%"><b><s>1</s><s>0</s></b><b><s>1</s><s>0</s></b></i><i class="up" style="top:20%"><b><s>2</s><s>0</s></b><b><s>2</s><s>0</s></b></i><i class="up" style="top:30%"><b><s>3</s><s>0</s></b><b><s>3</s><s>0</s></b></i><i class="up" style="top:40%"><b><s>4</s><s>0</s></b><b><s>4</s><s>0</s></b></i><i class="" style="top:50%"><b><s>5</s><s>0</s></b><b><s>5</s><s>0</s></b></i><i class="dn" style="top:60%"><b><s>4</s><s>0</s></b><b><s>4</s><s>0</s></b></i><i class="dn" style="top:70%"><b><s>3</s><s>0</s></b><b><s>3</s><s>0</s></b></i><i class="dn" style="top:80%"><b><s>2</s><s>0</s></b><b><s>2</s><s>0</s></b></i><i class="dn" style="top:90%"><b><s>1</s><s>0</s></b><b><s>1</s><s>0</s></b></i></div>
   <section id="machine" aria-label="Slot machine">
     <div class="board">
       <div class="reel wide"><span>Team</span><div class="win"><div class="strip" id="rTeam"></div></div></div>
@@ -128,6 +129,6 @@
 <script src="config.js?v=cd16d422"></script>
 <script src="store.js?v=f1ea9821"></script>
 <script src="leaderboard.js?v=25c6561a"></script>
-<script src="game.js?v=b5bba3e6"></script>
+<script src="game.js?v=b98f3db1"></script>
 </body>
 </html>
