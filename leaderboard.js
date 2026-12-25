@@ -1,5 +1,6 @@
 /* Player profiles and the shared leaderboard.
    window.store() gives { db, auth }: Firebase on the website, a stand-in on the preview page.
+   names/<username in lower case> holds its owner's uid, so the database itself refuses duplicates.
    players/<uid> {name, t, acct: true} is written only by a profile with an email. entries/<id> {p, n, t, w, a, sc, mode, rr, l}.
    Guests can play, but their seasons are never saved. Records without acct come from before profiles existed:
    they stay off the board until that player adds an email in the same browser.
@@ -25,7 +26,8 @@ const signed = () => !!me?.email;
 const counted = p => p === me?.id && signed() || !!players?.get(p)?.acct;
 const oldSeasons = () => me && !me.email ? [...older, ...recent].filter(e => e.p === me.id).length : 0;   // saved before profiles existed
 const takenBy = n => players && [...players].some(([id, x]) => id !== me?.id && same(x.name, n) && (x.acct || [...older, ...recent].some(e => e.p === id)));
-const badName = n => [...n].length < 2 || [...n].length > 20 ? 'Use 2 to 20 characters for your username.' : !/^[\p{L}\p{N}\p{M} ._'’-]+$/u.test(n) ? 'Usernames can use letters, numbers, spaces and . _ - \' only.' : takenBy(n) ? 'Someone already has that username. If it’s yours, sign in, or open the game in the browser you used before.' : '';
+const TAKEN = 'Someone already has that username. If it’s yours, sign in, or open the game in the browser you used before.';
+const badName = n => [...n].length < 2 || [...n].length > 20 ? 'Use 2 to 20 characters for your username.' : !/^[\p{L}\p{N}\p{M} ._'’-]+$/u.test(n) ? 'Usernames can use letters, numbers, spaces and . _ - \' only.' : takenBy(n) ? TAKEN : '';
 const FAIL = { exists: 'That email already has a profile. Enter its password to sign in.', email: 'Check the email address.', weak: 'Use at least 6 characters for the password.', wrong: 'That email and password don’t match. Try again or reset the password.', many: 'Too many tries. Wait a few minutes and try again.', network: 'No connection. Check your internet and try again.', off: 'Profiles aren’t switched on yet. You can play as a guest for now.' };
 let form = 'new', busy = false, sure = false;
 function gate(kind, note = '') {
@@ -39,7 +41,7 @@ function gate(kind, note = '') {
   $('unGo').textContent = { new: 'Create profile', in: 'Sign in', forgot: 'Send reset link', me: 'Save username', name: 'Save username' }[kind];
   $('toIn').hidden = !['new', 'forgot'].includes(kind); $('toNew').hidden = kind !== 'in'; $('toForgot').hidden = kind !== 'in';
   $('asGuest').hidden = signed() || !['new', 'in'].includes(kind); $('signOut').hidden = !signed();
-  $('unCancel').hidden = kind !== 'me';
+  $('unCancel').hidden = $('stats').hidden = kind !== 'me'; if (kind === 'me') stats();
   if (!$('un').value && kind !== 'in') $('un').value = name;
   $('unErr').textContent = note; $('gateN').textContent = window.store?.note || '';
   if (!$('gate').open) $('gate').showModal();
@@ -72,19 +74,36 @@ $('unForm').onsubmit = async e => {
   busy = true; $('unGo').disabled = true; $('unErr').textContent = '';
   try {
     if (form === 'forgot') { await auth.reset(em); gate('in', 'If that email has a profile, a reset link is on its way. Check your spam folder too.'); return; }
-    if (form === 'new') { me = await auth.create(em, pw); setName(n); await saveName(); }
+    if (form === 'new') { me = await auth.create(em, pw); setName(n); const ok = await saveName(); if (ok !== true) { setName(''); $('pw').value = ''; return gate('name', ok ? TAKEN : 'Your profile is ready, but the username couldn’t be saved. Try again.'); } }
     else if (form === 'in') { me = await auth.signIn(em, pw); setName(players?.get(me.id)?.name || ''); if (players && !name) { $('pw').value = ''; return gate('name'); } }
-    else { const was = name; setName(n); if (!await saveName()) { setName(was); return say('Your username couldn’t be saved. Try again.'); } }
+    else { const was = name; setName(n); const ok = await saveName(); if (ok !== true) { setName(was); return say(ok ? TAKEN : 'Your username couldn’t be saved. Try again.', 'un'); } }
     held.clear(); shut(); send();
   } catch (x) { if (x?.code === 'exists') gate('in', FAIL.exists); else say(FAIL[x?.code] || 'Something went wrong. Try again.'); }
   finally { busy = false; $('unGo').disabled = false; }
 };
 const openProfile = () => { $('un').value = ''; gate(signed() ? 'me' : 'new'); };
 $('acct').onclick = $('rename').onclick = $('join').onclick = openProfile;
-async function saveName() {
+const nameKey = n => n.toLowerCase().replaceAll('.', ',');      // must match database.rules.json, which allows one owner per key
+async function saveName() {                                // true, false, or 'taken'
   if (!db || !signed() || !name) return false;
-  const r = players?.get(me.id); if (r?.acct && r.name === name) return true;
-  try { await db.doc('players/' + me.id).set({ name, t: Date.now(), acct: true }); players?.set(me.id, { name, acct: true }); return true; } catch { return false; }
+  const r = players?.get(me.id), k = nameKey(name), was = r?.acct ? nameKey(r.name) : k;
+  if (r?.acct && r.name === name) return true;
+  try {
+    const w = { ['players/' + me.id]: { name, t: Date.now(), acct: true } }, owner = await db.value('names/' + k);
+    if (owner && owner !== me.id) return 'taken';
+    if (!owner) w['names/' + k] = me.id;
+    if (was !== k && await db.value('names/' + was) === me.id) w['names/' + was] = null;      // free the old username
+    await db.update(w); players?.set(me.id, { name, acct: true }); return true;
+  } catch { try { const o = await db.value('names/' + k); return o && o !== me.id ? 'taken' : false; } catch { return false; } }
+}
+async function holdName() {                                // profiles made before usernames were locked in the database
+  const r = players?.get(me.id); if (!r?.acct) return;
+  try { if (!await db.value('names/' + nameKey(r.name))) await db.update({ ['names/' + nameKey(r.name)]: me.id }); } catch {}
+}
+function stats() {
+  const own = signed() ? all().filter(e => e.p === me.id) : [], col = ['open', 'blind'].map(m => own.filter(e => e.mode === m));
+  const cell = f => col.map(L => `<td>${L.length ? f(L) : '–'}</td>`).join('');
+  $('stats').innerHTML = `<thead><tr><th>Your stats</th><th>Shown</th><th>Hidden</th></tr></thead><tbody><tr><th>17-0 seasons</th>${cell(L => L.filter(e => e.w === 17).length)}</tr><tr><th>Highest PPG season</th>${cell(L => { const b = L.reduce((x, e) => e.a > x.a ? e : x); return `${b.a.toFixed(1)}<small>${b.sc === 'ppr' ? 'PPR' : 'Standard'}<br>${rec(b.w)}</small>`; })}</tr><tr><th>Overall record</th>${cell(L => { const w = L.reduce((x, e) => x + e.w, 0); return `${w}-${17 * L.length - w}<small>${L.length} season${L.length > 1 ? 's' : ''}</small>`; })}</tr></tbody>`;
 }
 
 /* ---------- saving ---------- */
@@ -92,7 +111,9 @@ const waiting = () => signed() ? queue.filter(q => q.u === me.id) : [];
 async function send() {
   if (sending || !db || !name || !waiting().length || state === 'off') return;
   sending = true;
-  if (await saveName()) for (let q; (q = waiting().find(x => !held.has(x.id)));) {
+  const ok = await saveName();
+  if (ok === 'taken') { setName(''); gate('name', TAKEN); }
+  else if (ok) for (let q; (q = waiting().find(x => !held.has(x.id)));) {
     const { id, u, ...body } = q;
     try { await db.doc('entries/' + id).set({ ...body, p: u, n: name }); }
     catch (e) { if (e?.code === 'denied') { held.add(id); continue; }                 // one refused season must not block the rest
@@ -131,7 +152,7 @@ async function connect() {
     ready();
     const mine = me && players.get(me.id);
     if (mine && !busy) setName(mine.name);
-    if (first) { first = false; if (signed()) { if (!name) gate('name'); else { saveName(); send(); } } }
+    if (first) { first = false; if (signed()) { if (!name) gate('name'); else { players.get(me.id)?.acct ? holdName() : saveName().then(ok => { if (ok === 'taken') { setName(''); gate('name', TAKEN); } }); send(); } } }
     if ($('gate').open && form === 'new' && !$('un').value) $('un').value = name;
     draw();
   }, dead);
@@ -155,6 +176,7 @@ const better = (a, b) => b.w - a.w || b.a - a.a || a.t - b.t;
 function draw() {
   $('me').textContent = signed() ? name && `Playing as ${name}` : 'Playing as a guest';
   $('rename').textContent = $('acct').textContent = signed() ? 'Profile' : 'Create profile';
+  if ($('gate').open && form === 'me') stats();
   const every = all(), L = every.filter(e => board(e, pickd));
   for (const [id, v] of [['lbView', view], ['lbSc', pickd.sc], ['lbMode', pickd.mode], ['lbRun', pickd.run]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v);
   const off = oldSeasons();

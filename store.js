@@ -35,7 +35,12 @@ window.store = async () => {
       doc: path => ({ async set(v) {
         flying.add(path);
         try { await rt.ref(path).set(v); } catch (e) { throw err(e); } finally { flying.delete(path); again.forEach(f => f()); }
-      } })
+      } }),
+      value: async path => { try { return (await rt.ref(path).get()).val(); } catch (e) { throw err(e); } },
+      async update(w) {                                     // all or nothing
+        const P = Object.keys(w); P.forEach(p => flying.add(p));
+        try { await rt.ref().update(w); } catch (e) { throw err(e); } finally { P.forEach(p => flying.delete(p)); again.forEach(f => f()); }
+      }
     },
     auth: {
       me: () => shape(user),
