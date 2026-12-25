@@ -35,7 +35,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;
 .strip div{height:190px;display:grid;place-content:center;text-align:center;font-weight:800;font-size:clamp(28px,4.6vw,50px);line-height:1;padding:0 8px;color:var(--flag)}
 .strip small{display:block;font:500 15px/1.3 Barlow,sans-serif;color:var(--dim);margin-top:6px}
 .strip .tm{grid-template-columns:clamp(96px,11vw,132px) minmax(0,auto);place-content:center;align-items:center;gap:14px;text-align:left;font-size:clamp(24px,3.2vw,36px)}
-.helm{display:block;width:100%}
+.helm{display:block;width:100%}.helm text{font-family:inherit;font-weight:800}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .go{background:var(--flag);border-color:var(--flag);color:#1a1a10;font-size:26px;font-weight:800;padding:8px 34px;flex:1 1 180px}
 .go:hover:not(:disabled){background:#ffe07a}

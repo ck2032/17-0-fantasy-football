@@ -15,7 +15,6 @@ Edit the files in `src/`; the copies in the repository root are the built websit
 - `data/players.json`: one row per player's best season for a franchise and decade:
   `[name, pos, franchise, decade, season, games, standard pts/game, PPR pts/game, stats, estimate flag]`
   (flags: `k` no field goal distances, `t` derived return TDs, `d` season-total defense)
-- `logos/`: current team logos from the nflverse nflplotR package (trademarks of their teams)
 - `scripts/build_data.py RAW_DIR`: rebuilds the data (needs pandas). RAW_DIR holds:
   - `wk/YEAR.csv`, `tm/YEAR.csv` (1999-2025) and `games.csv`: nflverse-data releases `stats_player_week`, `stats_team_week`, `schedules`
   - `gh/data`: github.com/fantasydatapros/data (1970-1998 player and defense season totals)
