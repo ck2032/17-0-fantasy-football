@@ -197,11 +197,23 @@ $('newS').onclick = () => {
   $('newS').textContent = 'Discard draft?'; sure = setTimeout(calm, 4000);
 };
 $('again').onclick = reset; $('replay').onclick = () => { if (S.res && rerunsLeft()) finish(); };
-$('copy').onclick = async () => {
+const SITE = 'https://ck2032.github.io/17-0-fantasy-football/';      // where shared results point; build_site.py reads it too
+function brag() {
   const w = S.res.filter(r => r.a > r.b).length;
-  const t = `17-0 Fantasy Football: ${w}-${17 - w}\n` + S.picks.map((p, i) => `${LABEL(SLOTS[i])} ${title(p)} (${p.y})`).join('\n');
-  try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Copy failed'; }
-  setTimeout(() => { $('copy').textContent = 'Copy result'; }, 1500);
+  return [`17-0 Fantasy Football: I went ${w}-${17 - w}${w === 17 ? '. A perfect season!' : ''}${S.mode === 'blind' ? ' with stats hidden' : ''}`, S.res.map(r => r.a > r.b ? '🟩' : '🟥').join(''), '',
+    ...S.picks.map((p, i) => `${LABEL(SLOTS[i])} ${title(p).replace(/ D\/ST$/, '')} (${p.y})`), '', w === 17 ? 'Can you match it?' : 'Can you beat it?'].join('\n');
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select();      // for browsers that block the newer way
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} x.remove(); return ok;
+}
+let told = 0;
+$('share').onclick = async () => {                       // phones open their share menu; computers copy the result and the link
+  if (!S.res) return; const text = brag(), b = $('share');
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) try { await navigator.share({ text, url: SITE }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  b.textContent = await copy(`${text}\n${SITE}`) ? 'Copied. Paste it anywhere' : 'Copy failed'; b.focus({ preventScroll: true });
+  clearTimeout(told); told = setTimeout(() => { b.textContent = 'Share result'; }, 2500);
 };
 idle(); $('spin').disabled = true;
 fetch('data/players.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(P => {
