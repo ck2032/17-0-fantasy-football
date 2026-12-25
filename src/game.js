@@ -129,7 +129,10 @@ function line(p) {
   return a.join(' · ');
 }
 const who = (p, st) => `<span class="who">${esc(title(p))}<small>${p.n ? `${p.y} ${esc(nameIn(p.f, p.y))}` : p.y}${st ? ` · ${esc(line(p))}${p.e ? ' (est.)' : ''}` : ''}</small></span>`;
+const RERUNS = 10;                                     // per lineup; the same limit is in database.rules.json
+const rerunsLeft = () => Math.max(0, RERUNS - (S.rr || 0));
 function buttons() {
+  $('replay').disabled = busy || !rerunsLeft(); $('replay').textContent = rerunsLeft() ? `Same team, new schedule (${rerunsLeft()} left)` : 'No reruns left for this team';
   const c = S.cur && !S.res;
   $('spin').disabled = busy || !!c || !!S.res;
   $('reTeam').disabled = busy || !c || !S.skT; $('reEra').disabled = busy || !c || !S.skE;
@@ -154,7 +157,7 @@ function render() {
   $('proj').textContent = n ? `${n1(S.picks.reduce((a, p) => a + (p ? val(p) : 0), 0))} points a week` : `${n} of 9 drafted`;
   $('pool').hidden = !S.cur || !!S.res; $('season').hidden = !S.res;
   if (S.cur && !S.res) { $('poolT').textContent = `${TEAM[S.cur.f]}, ${S.cur.d}s`; drawList(); say('Pick one player for an open slot. Points are per game in his best season there.'.replace(/ Points.*/, S.mode === 'open' ? '$&' : '')); }
-  else if (S.res) say('Season complete.');
+  else if (S.res) say(rerunsLeft() ? 'Season complete.' : `Season complete. That was the last of ${RERUNS} reruns for this team. Start a new season to draft again.`);
   else say(n ? `${left()} slot${left() > 1 ? 's' : ''} to fill. Spin again.` : 'Hit spin to land on a team and an era.');
   if (S.res) drawSeason();
   const b = store.get('rec', null);
@@ -193,7 +196,7 @@ $('newS').onclick = () => {
   if (S.res || sure || !S.picks.some(Boolean)) { calm(); return reset(); }
   $('newS').textContent = 'Discard draft?'; sure = setTimeout(calm, 4000);
 };
-$('again').onclick = reset; $('replay').onclick = finish;
+$('again').onclick = reset; $('replay').onclick = () => { if (S.res && rerunsLeft()) finish(); };
 $('copy').onclick = async () => {
   const w = S.res.filter(r => r.a > r.b).length;
   const t = `17-0 Fantasy Football: ${w}-${17 - w}\n` + S.picks.map((p, i) => `${LABEL(SLOTS[i])} ${title(p)} (${p.y})`).join('\n');
