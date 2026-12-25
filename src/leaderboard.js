@@ -103,7 +103,7 @@ async function holdName() {                                // profiles made befo
 function stats() {
   const own = signed() ? all().filter(e => e.p === me.id) : [], col = ['open', 'blind'].map(m => own.filter(e => e.mode === m));
   const cell = f => col.map(L => `<td>${L.length ? f(L) : '–'}</td>`).join('');
-  $('stats').innerHTML = `<thead><tr><th>Your stats</th><th>Shown</th><th>Hidden</th></tr></thead><tbody><tr><th>17-0 seasons</th>${cell(L => L.filter(e => e.w === 17).length)}</tr><tr><th>Highest PPG season</th>${cell(L => { const b = L.reduce((x, e) => e.a > x.a ? e : x); return `${b.a.toFixed(1)}<small>${b.sc === 'ppr' ? 'PPR' : 'Standard'}, ${rec(b.w)}</small>`; })}</tr><tr><th>Overall record</th>${cell(L => { const w = L.reduce((x, e) => x + e.w, 0); return `${w}-${17 * L.length - w}<small>${L.length} season${L.length > 1 ? 's' : ''}</small>`; })}</tr></tbody>`;
+  $('stats').innerHTML = `<thead><tr><th>Your stats</th><th>Shown</th><th>Hidden</th></tr></thead><tbody><tr><th>17-0 seasons</th>${cell(L => L.filter(e => e.w === 17).length)}</tr><tr><th>Highest PPG season</th>${cell(L => { const b = L.reduce((x, e) => e.a > x.a ? e : x); return `${b.a.toFixed(1)}<small>${b.sc === 'ppr' ? 'PPR' : 'Standard'}<br>${rec(b.w)}</small>`; })}</tr><tr><th>Overall record</th>${cell(L => { const w = L.reduce((x, e) => x + e.w, 0); return `${w}-${17 * L.length - w}<small>${L.length} season${L.length > 1 ? 's' : ''}</small>`; })}</tr></tbody>`;
 }
 
 /* ---------- saving ---------- */
