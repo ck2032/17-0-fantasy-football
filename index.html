@@ -9,7 +9,7 @@
 <meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=fae7e347">
+<link rel="stylesheet" href="style.css?v=d0dad7ab">
 </head>
 <body>
 <header>
@@ -31,13 +31,13 @@
     <div class="board">
       <div class="reel wide"><span>Team</span><div class="win"><div class="strip" id="rTeam"></div></div></div>
       <div class="reel"><span>Era</span><div class="win"><div class="strip" id="rEra"></div></div></div>
+      <p id="msg" role="status">Loading 56 seasons of players…</p>
     </div>
     <div class="acts">
       <button type="button" id="spin" class="go">Spin</button>
       <button type="button" id="reTeam">New team <b></b></button>
       <button type="button" id="reEra">New era <b></b></button>
     </div>
-    <p id="msg" role="status">Loading 56 seasons of players…</p>
   </section>
   <section id="lineup" aria-label="Your lineup">
     <div class="sum"><h2>Your lineup</h2><p id="proj"></p></div>
