@@ -70,13 +70,16 @@
     <p id="gateP"></p>
     <p id="gateN"></p>
     <div id="phF" hidden>
-      <div class="phr"><div id="phNow"></div><button type="button" id="phEdit" aria-expanded="false" aria-controls="phPick">Change photo</button></div>
+      <div class="phr"><div id="phNow"></div><button type="button" id="phEdit" aria-expanded="false" aria-controls="phPick">Change helmet</button></div>
       <p id="phMsg" role="status"></p>
       <div id="phPick" hidden>
-        <div class="phr"><button type="button" id="phUp">Upload a photo</button><button type="button" id="phOff">Remove photo</button></div>
-        <small>Or pick a helmet. Everyone who opens the game can see your photo.</small>
+        <h3>Design your own</h3>
+        <div class="phr"><div id="hTry" aria-hidden="true"></div><div id="hTextF"><label for="hText">Initials</label><input id="hText" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="hHint"><small id="hHint">Up to 3</small></div></div>
+        <div id="hInks"><div><label for="hShell">Helmet</label><input id="hShell" type="color"></div><div><label for="hMask">Face mask</label><input id="hMask" type="color"></div><div><label for="hInk">Letters</label><input id="hInk" type="color"></div></div>
+        <div class="phr"><button type="button" id="hSave">Use this helmet</button><button type="button" id="phOff">Remove helmet</button></div>
+        <h3>Or pick a team</h3>
         <div id="phTeams" role="group" aria-label="Team helmets"></div>
-        <input id="phFile" type="file" accept="image/*" hidden>
+        <small>Everyone who opens the game can see your helmet.</small>
       </div>
     </div>
     <table id="stats" hidden></table>
@@ -96,7 +99,7 @@
     <p>Every season finished with a profile is posted to the leaderboard. Guest seasons aren’t. There are separate standings for each scoring type, for Shown and Hidden stats, and for reruns of the same team. In Hidden, a player’s average appears once you draft him.</p>
   </details>
   <details><summary>Your profile and privacy</summary>
-    <p>Your email is used only to sign you in and reset your password. It isn’t shown to other players. Your username, photo and seasons are public. Uploaded photos are cropped to a small square, and hidden details such as location are removed. Sign-in is handled by Google Firebase, so the game never stores your password itself.</p>
+    <p>Your email is used only to sign you in and reset your password. It isn’t shown to other players. Your username, helmet and seasons are public. Sign-in is handled by Google Firebase, so the game never stores your password itself.</p>
   </details>
   <details><summary>Scoring rules</summary>
     <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. PPR adds 1 per catch.</p>

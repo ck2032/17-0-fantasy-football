@@ -41,7 +41,7 @@ function gate(kind, note = '') {
   form = kind; sure = false;
   const n = oldSeasons(), keep = n && name;
   $('gateT').textContent = { new: keep ? `Keep your seasons, ${name}` : 'Create your profile', in: 'Sign in', forgot: 'Reset your password', me: 'Your profile', name: 'Pick a username' }[kind];
-  $('gateP').textContent = { new: keep ? `Add an email to put your ${n} saved season${n > 1 ? 's' : ''} back on the leaderboard and play on any device.` : 'Your seasons count on the leaderboard, on any device. Other players see only your username and photo.', in: 'Use the email you made your profile with.', forgot: 'Enter your email and we’ll send a link to choose a new password.', me: me?.email ? `Signed in as ${me.email}. Other players see only your username and photo.` : '', name: 'This is the name shown on the leaderboard.' }[kind];
+  $('gateP').textContent = { new: keep ? `Add an email to put your ${n} saved season${n > 1 ? 's' : ''} back on the leaderboard and play on any device.` : 'Your seasons count on the leaderboard, on any device. Other players see only your username and helmet.', in: 'Use the email you made your profile with.', forgot: 'Enter your email and we’ll send a link to choose a new password.', me: me?.email ? `Signed in as ${me.email}. Other players see only your username and helmet.` : '', name: 'This is the name shown on the leaderboard.' }[kind];
   const has = { em: 'new in forgot', un: 'new me name', pw: 'new in' };
   for (const k in has) { const on = has[k].split(' ').includes(kind); $(k + 'F').hidden = !on; $(k).required = on; }
   $('pw').autocomplete = kind === 'new' ? 'new-password' : 'current-password'; $('pwHint').hidden = kind !== 'new';
@@ -107,22 +107,24 @@ async function holdName() {                                // profiles made befo
   const r = mineRec; if (!r?.acct) return;
   try { if (!await db.value('names/' + nameKey(r.name))) await db.update({ ['names/' + nameKey(r.name)]: me.id }); } catch {}
 }
-/* ---------- profile photos ----------
-   photos/<uid> is a team code such as 'DAL' or a small JPEG data URL. Loaded one player at a time, only when shown. */
+/* ---------- profile helmets ----------
+   photos/<uid> is a team code such as 'DAL', or a custom helmet: shell, face mask and initials colors, then the initials,
+   such as 'c8102e-ffb612-ffffff-CK'. Loaded one player at a time, only when shown. Anything else shows the silhouette. */
 const pics = new Map();
 const SHADOW = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="7.5"/><path d="M5 40C5 29 11 25 20 25S35 29 35 40Z"/></svg>';
-const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
+const OWN = /^([0-9a-f]{6})-([0-9a-f]{6})-([0-9a-f]{6})-([A-Z0-9]{1,3})$/, RUDE = /^(KKK|FAG|FGT|NIG|NGR|CUM|TIT|SS|WTF|FUK|FUC|FUQ|FCK|FU|CNT|DIK|DIC|COK|ASS|SEX|KYS|JAP|GYP|HH|88|1488)$/;      // both also in database.rules.json
 let due = 0;
 const later = () => { due ||= setTimeout(() => { due = 0; draw(); }, 60); };
+const custom = v => { const m = typeof v === 'string' && OWN.exec(v); return m && !RUDE.test(m[4]) ? { colors: m.slice(1, 4).map(c => '#' + c), text: m[4] } : null; };
+const art = v => { const h = window.helmets, c = custom(v); return !h ? '' : typeof v === 'string' && Object.hasOwn(h.teams, v) ? h.art(v) : c ? h.draw(c.colors, c.text) : ''; };
 function face(p) {
   if (p && db && !pics.has(p)) { pics.set(p, null); db.value('photos/' + p).then(v => { if (v && !pics.get(p)) { pics.set(p, v); later(); } }, () => {}); }
-  const v = pics.get(p), team = window.helmets?.teams[v];
-  return `<span class="av${team ? ' tm' : ''}">${team ? window.helmets.art(v) : typeof v === 'string' && JPEG.test(v) ? `<img src="${v}" alt="">` : SHADOW}</span>`;
+  const a = art(pics.get(p)); return `<span class="av${a ? ' tm' : ''}">${a || SHADOW}</span>`;
 }
 async function setPhoto(v) {
   if (busy || !signed()) return; busy = true; $('phMsg').textContent = 'Saving…';
-  try { await db.update({ ['photos/' + me.id]: v }); pics.set(me.id, v); $('phMsg').textContent = v ? 'Photo saved.' : 'Photo removed.'; $('phPick').hidden = true; $('phEdit').setAttribute('aria-expanded', 'false'); $('phEdit').focus(); }
-  catch { $('phMsg').textContent = 'Your photo couldn’t be saved. Try again.'; }
+  try { await db.update({ ['photos/' + me.id]: v }); pics.set(me.id, v); $('phMsg').textContent = v ? 'Helmet saved.' : 'Helmet removed.'; $('phPick').hidden = true; $('phEdit').setAttribute('aria-expanded', 'false'); $('phEdit').focus(); }
+  catch { $('phMsg').textContent = 'Your helmet couldn’t be saved. Try again.'; }
   busy = false; photo(); draw();
 }
 function photo() {
@@ -130,26 +132,25 @@ function photo() {
   if (!$('phTeams').children.length && window.helmets) $('phTeams').innerHTML = Object.entries(window.helmets.teams).map(([f, n]) => `<button type="button" data-f="${f}" aria-label="${n}" title="${n}">${window.helmets.art(f)}</button>`).join('');
   for (const b of $('phTeams').children) b.setAttribute('aria-pressed', b.dataset.f === pics.get(me?.id));
 }
-async function shrink(file) {                              // square, 160px, re-drawn: this also drops location and other hidden details
-  const url = URL.createObjectURL(file), img = new Image();
-  try {
-    img.src = url; await img.decode();
-    const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 160); x.imageSmoothingQuality = 'high';
-    x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 160, 160);
-    for (const q of [.85, .7, .5, .3]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 20000 && JPEG.test(d)) return d; }
-  } finally { URL.revokeObjectURL(url); }
-  throw 0;
+const INKS = ['hShell', 'hMask', 'hInk'], initials = () => $('hText').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+const attempt = () => { $('hTry').innerHTML = window.helmets.draw(INKS.map(i => $(i).value), initials()); };
+function design() {                                        // start from the helmet they have now
+  const v = pics.get(me?.id), c = custom(v), h = window.helmets;
+  const colors = c?.colors || (Object.hasOwn(h.colors, v) ? h.colors[v] : ['#1f6b3a', '#ffd23c', '#ffffff']);
+  INKS.forEach((id, i) => { $(id).value = colors[i]; });
+  $('hText').value = c?.text || name.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2); attempt();
 }
-$('phEdit').onclick = () => { const o = $('phPick').hidden = !$('phPick').hidden; $('phEdit').setAttribute('aria-expanded', !o); $('phMsg').textContent = ''; };
+for (const i of INKS) $(i).oninput = attempt;
+$('hText').oninput = () => { const t = initials(); if ($('hText').value !== t) $('hText').value = t; $('phMsg').textContent = ''; attempt(); };
+$('hText').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('hSave').click(); } };      // not the username form
+$('hSave').onclick = () => {
+  const t = initials(), bad = !t ? 'Add 1 to 3 letters or numbers.' : RUDE.test(t) ? 'Those initials aren’t allowed. Try different ones.' : '';
+  if (bad) { $('phMsg').textContent = bad; $('hText').focus(); return; }
+  setPhoto([...INKS.map(i => $(i).value.slice(1).toLowerCase()), t].join('-'));
+};
+$('phEdit').onclick = () => { const o = $('phPick').hidden = !$('phPick').hidden; $('phEdit').setAttribute('aria-expanded', !o); $('phMsg').textContent = ''; if (!o) design(); };
 $('phTeams').onclick = e => { const b = e.target.closest('button'); if (b) setPhoto(b.dataset.f); };
 $('phOff').onclick = () => setPhoto(null);
-$('phUp').onclick = () => $('phFile').click();
-$('phFile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  let d; try { d = await shrink(f); } catch { $('phMsg').textContent = 'That file couldn’t be opened as a picture. Try a JPG or PNG.'; return; }
-  setPhoto(d);
-};
 async function loadTotals() {
   const id = me.id;
   await Promise.all(KEYS.map(async k => { try { const v = await db.value(`rank/${k}/${id}`); if (me?.id === id) totals.set(k, v || null); } catch {} }));

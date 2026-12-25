@@ -107,6 +107,7 @@ dialog form p{margin:0}dialog small{display:block;margin-top:4px;color:var(--dim
 .av{display:block;flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;background:#5d7566}.av svg,.av img{display:block;width:100%;height:100%;object-fit:cover}.av svg{fill:#dfe7e0}.av.tm{background:#0b140f;padding:3px}.av.tm .helm{width:100%;height:100%}
 .nm{display:flex;align-items:center;gap:8px}#phNow .av{width:76px;height:76px}#phNow .av.tm{padding:8px}.phr{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#phMsg{font-weight:600}#phMsg:empty{display:none}#phPick{margin-top:12px}
 #phTeams{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px;padding:4px}#phTeams button{padding:5px;min-width:0;background:var(--cell);border-color:transparent}#phTeams [aria-pressed=true]{border-color:var(--flag)}#phTeams .helm{width:100%}
+#phPick h3{margin:14px 0 6px;font-size:18px}#hTry{width:110px}#hTextF{width:110px}#hText{text-transform:uppercase}#hInks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}#hInks>div{display:flex;flex-direction:column;justify-content:space-between}#hInks input{height:46px;padding:4px;cursor:pointer}
 #gateN{color:var(--flag);font-weight:600}#gateN:empty{display:none}
 .opts>button{align-self:end;min-height:44px}
 .links{display:grid;justify-items:start}.links button{background:none;border:0;padding:10px 0;color:var(--chalk);text-decoration:underline;text-underline-offset:3px;text-align:left}#join{margin-bottom:14px}
