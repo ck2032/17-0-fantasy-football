@@ -1,11 +1,18 @@
 {
   "rules": {
+    "names": {
+      ".read": true,
+      "$key": {
+        ".write": "auth != null && auth.token.email != null && newData.parent().parent().child('players').child(auth.uid).child('name').exists() && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('players').child(auth.uid).child('name').val().toLowerCase().replace('.', ',') === $key) || (data.val() === auth.uid && !newData.exists() && newData.parent().parent().child('players').child(auth.uid).child('name').val().toLowerCase().replace('.', ',') !== $key))",
+        ".validate": "newData.isString()"
+      }
+    },
     "players": {
       ".read": true,
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && auth.token.email != null && newData.exists()",
-        ".validate": "newData.hasChildren(['name', 't', 'acct'])",
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40 && newData.val().matches(/^[^<>]+$/)" },
+        ".validate": "newData.hasChildren(['name', 't', 'acct']) && newData.parent().parent().child('names').child(newData.child('name').val().toLowerCase().replace('.', ',')).val() === auth.uid",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40 && newData.val().matches(/^[^<>]+$/) && !newData.val().contains('  ') && !newData.val().beginsWith(' ') && !newData.val().endsWith(' ')" },
         "t": { ".validate": "newData.isNumber()" },
         "acct": { ".validate": "newData.val() === true" },
         "$other": { ".validate": false }

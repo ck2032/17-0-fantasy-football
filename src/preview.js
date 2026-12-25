@@ -1,7 +1,7 @@
 /* Stand-in for the website's accounts and database, used only by the private preview page.
    Everything stays in this browser. Passwords are never kept or checked. */
 window.store = async () => {
-  const K = 'ff170.preview', mem = { accounts: {}, me: null, players: {}, entries: {} };
+  const K = 'ff170.preview', mem = { accounts: {}, me: null, players: {}, names: {}, entries: {} };
   let d = mem; try { d = { ...mem, ...JSON.parse(localStorage.getItem(K)) }; } catch {}
   const subs = new Set(), save = () => { try { localStorage.setItem(K, JSON.stringify(d)); } catch {} subs.forEach(f => f()); };
   const query = (c, by, max = Infinity, lt = Infinity) => {
@@ -10,7 +10,9 @@ window.store = async () => {
   };
   const shape = () => d.me && { id: d.accounts[d.me], email: d.me }, key = em => em.toLowerCase();
   return {
-    db: { collection: c => query(c), doc: p => ({ async set(v) { const [c, id] = p.split('/'); d[c][id] = v; save(); } }) },
+    db: { collection: c => query(c), doc: p => ({ async set(v) { const [c, id] = p.split('/'); d[c][id] = v; save(); } }),
+      value: async p => { const [c, id] = p.split('/'); return d[c][id] ?? null; },
+      async update(w) { for (const p in w) { const [c, id] = p.split('/'); if (w[p] === null) delete d[c][id]; else d[c][id] = w[p]; } save(); } },
     auth: {
       me: shape,
       async create(em) { em = key(em); if (d.accounts[em]) throw { code: 'exists' }; d.accounts[em] = 'p' + Date.now().toString(36); d.me = em; save(); return shape(); },
