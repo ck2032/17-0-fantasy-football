@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>17-0 fantasy football</title>
-<meta name="claude:search" content="A fantasy football draft game in the style of 82-0 and 17-0. Spin two slot reels for an NFL team and a decade, draft one real player into QB, RB, WR, TE, D/ST or K, and repeat nine times. The roster then plays a simulated 17-week season against all-decade NFL team lineups, scored with ESPN standard rules. Players choose a username and every season posts to a shared leaderboard. Looks like a stadium scoreboard over a chalked field.">
+<meta name="claude:search" content="A fantasy football draft game in the style of 82-0 and 17-0. Spin two slot reels for an NFL team and a decade, draft one real player into QB, RB, WR, TE, D/ST or K, and repeat nine times. The roster then plays a simulated 17-week season against all-decade NFL team lineups, scored with ESPN standard or PPR rules. Players choose a username and every season posts to a shared leaderboard. Looks like a stadium scoreboard over a chalked field.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -54,13 +54,15 @@
     <div class="lh"><h2>Leaderboard</h2><p id="me"></p><button type="button" id="rename" hidden>Change name</button></div>
     <div class="lf">
       <fieldset id="lbView"><legend>Show</legend><button type="button" data-v="players">Players</button><button type="button" data-v="best">Best seasons</button><button type="button" data-v="new">Latest</button></fieldset>
+      <fieldset id="lbSc"><legend>Scoring</legend><button type="button" data-v="std">Standard</button><button type="button" data-v="ppr">PPR</button></fieldset>
+      <fieldset id="lbMode"><legend>Stats</legend><button type="button" data-v="open">Shown</button><button type="button" data-v="blind">Hidden</button></fieldset>
+      <fieldset id="lbRun"><legend>Teams</legend><button type="button" data-v="first">New drafts</button><button type="button" data-v="rerun">Reruns</button></fieldset>
     </div>
     <p id="lbNote" role="status"></p>
     <div id="lbBody"></div>
     <button type="button" id="lbMore" hidden></button>
   </section>
 </main>
-<dialog id="huh" aria-label="PPR is not an option"><div><img src="img/ppr.png" alt="A smiling, confused man surrounded by question marks"><button type="button" id="huhBack">Back</button></div></dialog>
 <dialog id="gate" aria-labelledby="gateT">
   <form id="unForm">
     <h2 id="gateT">Pick a username</h2>
@@ -76,10 +78,10 @@
   <details><summary>How it works</summary>
     <p>Each player is represented by his best season for that franchise in that decade, by fantasy points per game. A season counts if he played at least 60% of the schedule. Eras of 14, 16 and 17 games compare fairly because everything is per game.</p>
     <p>Weekly scores vary around that average by as much as real players at that position did from 1999 to 2025. Your 17 opponents are all-decade teams: the best nine from one franchise and era, such as the 1990s Cowboys. They get harder as the season goes on. You can swap one team and one era per draft.</p><p>Going 17-0 is meant to be rare. In testing, always taking the best scorer went undefeated about 1 time in 100, and drafting with position scarcity in mind about 3 in 100.</p>
-    <p>Every finished season is posted to the leaderboard, including reruns of the same team, which are labeled.</p>
+    <p>Every finished season is posted to the leaderboard, with separate standings for each scoring type, for Shown and Hidden stats, and for reruns of the same team. In Hidden, a player’s average appears once you draft him.</p>
   </details>
   <details><summary>Scoring rules</summary>
-    <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. Catches score nothing on their own.</p>
+    <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. PPR adds 1 per catch.</p>
     <p><b>Kickers:</b> 3 points for field goals under 40 yards, 4 from 40 to 49, 5 from 50 to 59, 6 from 60 or more, −1 per miss, 1 per extra point.</p>
     <p><b>D/ST:</b> 1 per sack, 2 per interception, fumble recovery, safety or blocked kick, 6 per touchdown. Points allowed score from +5 (shutout) to −5 (46 or more). Yards allowed score from +5 (under 100) to −7 (550 or more).</p>
   </details>

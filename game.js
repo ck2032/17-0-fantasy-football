@@ -19,7 +19,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ff170.
                 set(k, v) { try { localStorage.setItem('ff170.' + k, JSON.stringify(v)); } catch {} } };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cells = {}, opps = {}, S, busy = false, tab = 'ALL', run = 0;
-const fresh = () => ({ sc: 'std', mode: store.get('mode', 'open'), cur: null, picks: Array(9).fill(null), skT: 1, skE: 1, res: null });
+const fresh = () => ({ sc: store.get('sc', 'std') === 'ppr' ? 'ppr' : 'std', mode: store.get('mode', 'open'), cur: null, picks: Array(9).fill(null), skT: 1, skE: 1, res: null });
 const val = p => p[S.sc];
 const rnd = n => Math.floor(Math.random() * n);
 
@@ -50,7 +50,7 @@ function playSeason(team, sc) {
 /* ---------- drafting ---------- */
 const open = pos => S.picks.findIndex((p, i) => !p && SLOTS[i] === pos);
 const left = () => S.picks.filter(p => !p).length;
-function options(key, sc = S.sc) {                    // one entry per player: his best season
+function options(key, sc = S.sc) {                    // one entry per player: his best season under the chosen scoring
   const best = new Map();
   for (const p of cells[key]) { const b = best.get(p.p + p.n); if (!b || p[sc] > b[sc]) best.set(p.p + p.n, p); }
   return [...best.values()].sort((a, b) => b[sc] - a[sc]);
@@ -134,7 +134,7 @@ function buttons() {
   $('newS').disabled = busy || !(S.cur || S.res || S.picks.some(Boolean));
   $('reTeam').lastElementChild.textContent = `(${S.skT} left)`; $('reEra').lastElementChild.textContent = `(${S.skE} left)`;
   const lock = busy || !!S.cur || S.picks.some(Boolean);
-  for (const [id, v] of [['scoring', S.sc], ['mode', S.mode]]) for (const b of $(id).querySelectorAll('button')) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = lock && id === 'mode' && b.dataset.v !== v; }
+  for (const [id, v] of [['scoring', S.sc], ['mode', S.mode]]) for (const b of $(id).querySelectorAll('button')) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = lock && b.dataset.v !== v; }
 }
 function drawList() {
   const show = S.mode === 'open', q = $('q').value.trim().toLowerCase();
@@ -146,10 +146,10 @@ function drawList() {
   $('list').innerHTML = L.map(p => `<li><button type="button" data-k="${p.id}" ${taken(p) ? 'disabled' : ''}><span class="pos">${LABEL(p.p)}</span>${show ? who(p, true) : `<span class="who">${esc(title(p))}</span>`}<span class="pts">${show ? n1(val(p)) : ''}</span></button></li>`).join('') || '<li>No one matches that name.</li>';
 }
 function render() {
-  const show = S.mode === 'open' || S.res, n = 9 - left();
+  const n = 9 - left();                              // hidden mode hides the draft list only: a drafted player's average is revealed
   buttons();
-  $('slots').innerHTML = SLOTS.map((s, i) => { const p = S.picks[i]; return p ? `<li><span class="pos">${LABEL(s)}</span>${who(p)}<span class="pts">${show ? n1(val(p)) : ''}</span></li>` : `<li class="empty"><span class="pos">${LABEL(s)}</span><span class="who">Open</span></li>`; }).join('');
-  $('proj').textContent = n && show ? `${n1(S.picks.reduce((a, p) => a + (p ? val(p) : 0), 0))} points a week` : `${n} of 9 drafted`;
+  $('slots').innerHTML = SLOTS.map((s, i) => { const p = S.picks[i]; return p ? `<li><span class="pos">${LABEL(s)}</span>${who(p)}<span class="pts">${n1(val(p))}</span></li>` : `<li class="empty"><span class="pos">${LABEL(s)}</span><span class="who">Open</span></li>`; }).join('');
+  $('proj').textContent = n ? `${n1(S.picks.reduce((a, p) => a + (p ? val(p) : 0), 0))} points a week` : `${n} of 9 drafted`;
   $('pool').hidden = !S.cur || !!S.res; $('season').hidden = !S.res;
   if (S.cur && !S.res) { $('poolT').textContent = `${TEAM[S.cur.f]}, ${S.cur.d}s`; drawList(); say('Pick one player for an open slot. Points are per game in his best season there.'.replace(/ Points.*/, S.mode === 'open' ? '$&' : '')); }
   else if (S.res) say('Season complete.');
@@ -176,14 +176,10 @@ function load() {
   const byId = new Map(Object.values(cells).flat().map(p => [p.id, p]));
   const picks = g.picks.map(id => id && byId.get(id));
   if (picks.some(p => p === undefined) || (g.cur && !cells[`${g.cur.f}|${g.cur.d}`])) return;
-  if (g.sc === 'ppr' && g.res) return;                // finished under the old PPR option
-  S = { ...S, ...g, sc: 'std', picks };
+  S = { ...S, ...g, sc: g.sc === 'ppr' ? 'ppr' : 'std', picks };
 }
 
-$('mode').onclick = e => { const v = e.target.dataset.v; if (!v || !S) return; S.mode = v; store.set('mode', v); save(); render(); };
-// PPR is a joke, not an option: the button only shows the picture, and scoring is always ESPN standard
-$('scoring').onclick = e => { if (e.target.dataset.v === 'ppr') $('huh').showModal(); };
-$('huhBack').onclick = () => $('huh').close();
+for (const [id, k] of [['scoring', 'sc'], ['mode', 'mode']]) $(id).onclick = e => { const v = e.target.dataset.v; if (!v || !S) return; S[k] = v; store.set(k, v); save(); render(); };
 $('spin').onclick = () => spin(); $('reTeam').onclick = () => spin('team'); $('reEra').onclick = () => spin('era');
 $('q').oninput = drawList;
 $('tabs').onclick = e => { const p = e.target.dataset.p; if (p) { tab = p; drawList(); } };
@@ -206,7 +202,7 @@ idle(); $('spin').disabled = true;
 for (const f in TEAM) if (f !== 'CLE') new Image().src = `logos/${f}.png`;   // ready before the first spin
 fetch('data/players.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(P => {
   for (const [n, p, f, d, y, g, std, ppr, s, e] of P) (cells[`${f}|${d}`] ||= []).push({ n, p, f, d, y, g, std, ppr, s, e, id: [f, y, p, n].join('|') });
-  opps = { std: allDecade('std') };
+  opps = { std: allDecade('std'), ppr: allDecade('ppr') };
   load(); window.league?.restore(window.claude?.hot?.data?.un); window.claude?.hot?.snapshot?.(() => ({ game: snap(), un: window.league?.typed() }));
   if (S.cur) { drawReel($('rTeam'), [teamCell(S.cur.f, S.cur.d)]); drawReel($('rEra'), [eraCell(S.cur.d)]); }
   render();

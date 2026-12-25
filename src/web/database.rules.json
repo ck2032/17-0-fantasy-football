@@ -21,7 +21,7 @@
         "t": { ".validate": "newData.isNumber() && newData.val() > 1700000000000 && newData.val() < now + 86400000" },
         "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 17 && newData.val() % 1 === 0" },
         "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
-        "sc": { ".validate": "newData.val() === 'std'" },
+        "sc": { ".validate": "newData.val() === 'std' || newData.val() === 'ppr'" },
         "mode": { ".validate": "newData.val() === 'open' || newData.val() === 'blind'" },
         "rr": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "l": { "$i": { ".validate": "$i.matches(/^[0-8]$/) && newData.isString() && newData.val().length <= 80" } },
