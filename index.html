@@ -9,7 +9,7 @@
 <meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=195921a2">
+<link rel="stylesheet" href="style.css?v=5e8a479c">
 </head>
 <body>
 <header>
@@ -72,6 +72,16 @@
     <h2 id="gateT"></h2>
     <p id="gateP"></p>
     <p id="gateN"></p>
+    <div id="phF" hidden>
+      <div class="phr"><div id="phNow"></div><button type="button" id="phEdit" aria-expanded="false" aria-controls="phPick">Change photo</button></div>
+      <p id="phMsg" role="status"></p>
+      <div id="phPick" hidden>
+        <div class="phr"><button type="button" id="phUp">Upload a photo</button><button type="button" id="phOff">Remove photo</button></div>
+        <small>Or pick a helmet. Everyone who opens the game can see your photo.</small>
+        <div id="phTeams" role="group" aria-label="Team helmets"></div>
+        <input id="phFile" type="file" accept="image/*" hidden>
+      </div>
+    </div>
     <table id="stats" hidden></table>
     <div id="emF"><label for="em">Email</label><input id="em" type="email" maxlength="200" autocomplete="email" spellcheck="false"></div>
     <div id="unF"><label for="un">Username</label><input id="un" type="text" maxlength="30" autocomplete="nickname" spellcheck="false"></div>
@@ -89,7 +99,7 @@
     <p>Every season finished with a profile is posted to the leaderboard. Guest seasons aren’t. There are separate standings for each scoring type, for Shown and Hidden stats, and for reruns of the same team. In Hidden, a player’s average appears once you draft him.</p>
   </details>
   <details><summary>Your profile and privacy</summary>
-    <p>Your email is used only to sign you in and reset your password. It isn’t shown to other players. Your username and seasons are public. Sign-in is handled by Google Firebase, so the game never stores your password itself.</p>
+    <p>Your email is used only to sign you in and reset your password. It isn’t shown to other players. Your username, photo and seasons are public. Uploaded photos are cropped to a small square, and hidden details such as location are removed. Sign-in is handled by Google Firebase, so the game never stores your password itself.</p>
   </details>
   <details><summary>Scoring rules</summary>
     <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. PPR adds 1 per catch.</p>
@@ -114,7 +124,7 @@
 <script src="vendor/firebase-database-compat.js?v=9c03dd9b"></script>
 <script src="config.js?v=cd16d422"></script>
 <script src="store.js?v=e808f642"></script>
-<script src="leaderboard.js?v=5526df28"></script>
-<script src="game.js?v=8511d2da"></script>
+<script src="leaderboard.js?v=a8e241be"></script>
+<script src="game.js?v=610ca8e9"></script>
 </body>
 </html>
