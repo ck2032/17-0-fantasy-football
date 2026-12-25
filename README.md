@@ -11,7 +11,8 @@ python3 -m http.server 8000
 Edit the files in `src/`; the copies in the repository root are the built website.
 
 - `index.html`, `style.css`, `game.js`: the game, no build step
-- `leaderboard.js`: username gate and shared leaderboard (needs the Claude artifact database; elsewhere it shows only this device's seasons)
+- `leaderboard.js`: player profiles (email and password), guest play and the shared leaderboard
+- `preview.js`: stand-in for accounts and storage, used only by `scripts/build_preview.py OUT_DIR`
 - `data/players.json`: one row per player's best season for a franchise and decade:
   `[name, pos, franchise, decade, season, games, standard pts/game, PPR pts/game, stats, estimate flag]`
   (flags: `k` no field goal distances, `t` derived return TDs, `d` season-total defense)
@@ -26,7 +27,7 @@ Edit the files in `src/`; the copies in the repository root are the built websit
 `src/web/` holds what the standalone site adds: Firebase config, storage adapter, database rules and the vendored Firebase 13.5.1 files.
 
 1. Put the project's `firebaseConfig` values in `src/web/config.js`.
-2. Publish `src/web/database.rules.json` under Realtime Database > Rules, and enable Anonymous sign-in.
+2. Publish `src/web/database.rules.json` under Realtime Database > Rules, and enable Email/Password sign-in under Authentication. Keep Anonymous on until players from before profiles have added an email.
 3. Build the site into the repository root, which GitHub Pages serves:
 
 ```bash

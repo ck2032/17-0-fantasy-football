@@ -3,10 +3,11 @@
     "players": {
       ".read": true,
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid && newData.exists()",
-        ".validate": "newData.hasChildren(['name', 't'])",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email != null && newData.exists()",
+        ".validate": "newData.hasChildren(['name', 't', 'acct'])",
         "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40 && newData.val().matches(/^[^<>]+$/)" },
         "t": { ".validate": "newData.isNumber()" },
+        "acct": { ".validate": "newData.val() === true" },
         "$other": { ".validate": false }
       }
     },
@@ -14,7 +15,7 @@
       ".read": true,
       ".indexOn": "t",
       "$id": {
-        ".write": "auth != null && newData.exists() && newData.child('p').val() === auth.uid && (!data.exists() || (data.child('p').val() === auth.uid && data.child('w').val() === newData.child('w').val() && data.child('a').val() === newData.child('a').val() && data.child('t').val() === newData.child('t').val()))",
+        ".write": "auth != null && auth.token.email != null && root.child('players').child(auth.uid).child('acct').val() === true && newData.exists() && newData.child('p').val() === auth.uid && (!data.exists() || (data.child('p').val() === auth.uid && data.child('w').val() === newData.child('w').val() && data.child('a').val() === newData.child('a').val() && data.child('t').val() === newData.child('t').val()))",
         ".validate": "newData.hasChildren(['p', 'n', 't', 'w', 'a', 'sc', 'mode', 'rr', 'l'])",
         "p": { ".validate": "newData.isString()" },
         "n": { ".validate": "newData.isString() && newData.val().length <= 40" },

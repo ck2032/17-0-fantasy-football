@@ -1,5 +1,5 @@
-/* Website version of the leaderboard's storage: Firebase Realtime Database with anonymous sign-in.
-   Offers the small part of the Claude db interface that leaderboard.js uses. */
+/* Website version of the leaderboard's storage: Firebase Realtime Database, with email and password profiles.
+   auth: me, create, signIn, reset, signOut. db: the small part of a document-database interface that leaderboard.js uses. */
 window.store = async () => {
   const cfg = window.FIREBASE;
   if (!cfg || cfg.databaseURL === 'PASTE_ME') return null;
@@ -7,7 +7,11 @@ window.store = async () => {
   const auth = firebase.auth(), rt = firebase.database();
   if (cfg.emulator) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); rt.useEmulator('127.0.0.1', 9000); }
   const known = await new Promise(r => { const off = auth.onAuthStateChanged(u => { off(); r(u); }); });
-  const user = known || (await auth.signInAnonymously()).user;
+  let user = known;                                       // null for a new visitor; anonymous for a player from before profiles existed
+  const shape = u => u && { id: u.uid, email: u.email || null };
+  const CODE = { 'email-already-in-use': 'exists', 'credential-already-in-use': 'exists', 'invalid-email': 'email', 'missing-email': 'email', 'weak-password': 'weak', 'password-does-not-meet-requirements': 'weak', 'wrong-password': 'wrong', 'user-not-found': 'wrong', 'invalid-credential': 'wrong', 'invalid-login-credentials': 'wrong', 'too-many-requests': 'many', 'network-request-failed': 'network', 'operation-not-allowed': 'off', 'admin-restricted-operation': 'off' };
+  const act = async f => { try { return await f(); } catch (e) { throw { code: CODE[String(e.code).replace('auth/', '')] || 'other', message: e.message }; } };
+  const done = async u => { user = u; await u.getIdToken(true); return shape(u); };       // a fresh token, so the database sees the email
   const flying = new Set(), again = new Set();             // writes shown locally but not yet confirmed by the server
   const err = e => ({ code: /permission/i.test(e.code || e.message) ? 'denied' : 'unavailable', message: e.message });
   const snap = (c, s, desc) => {
@@ -33,6 +37,13 @@ window.store = async () => {
         try { await rt.ref(path).set(v); } catch (e) { throw err(e); } finally { flying.delete(path); again.forEach(f => f()); }
       } })
     },
-    user: { id: async () => user.uid }
+    auth: {
+      me: () => shape(user),
+      // an anonymous player keeps the same id, and with it every saved season
+      create: (em, pw) => act(async () => done((user?.isAnonymous ? await user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(em, pw)) : await auth.createUserWithEmailAndPassword(em, pw)).user)),
+      signIn: (em, pw) => act(async () => done((await auth.signInWithEmailAndPassword(em, pw)).user)),
+      reset: em => act(() => auth.sendPasswordResetEmail(em).catch(e => { if (e.code !== 'auth/user-not-found') throw e; })),
+      signOut: () => act(async () => { await auth.signOut(); user = null; })
+    }
   };
 };
