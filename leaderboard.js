@@ -1,6 +1,9 @@
-/* Username gate and shared leaderboard.
-   Shared store (window.store on the website, otherwise the Claude artifact db): players/<id> {name}, entries/<id> {p, n, t, w, a, sc, mode, rr, l}.
-   Every finished season is first queued on this device, then sent; it leaves the queue only once saved. */
+/* Player profiles and the shared leaderboard.
+   window.store() gives { db, auth }: Firebase on the website, a stand-in on the preview page.
+   players/<uid> {name, t, acct: true} is written only by a profile with an email. entries/<id> {p, n, t, w, a, sc, mode, rr, l}.
+   Guests can play, but their seasons are never saved. Records without acct come from before profiles existed:
+   they stay off the board until that player adds an email in the same browser.
+   A profile's finished season is first queued on this device, then sent; it leaves the queue only once saved. */
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -9,56 +12,102 @@ const put = (k, v) => { mem[k] = v; try { localStorage.setItem('ff170.' + k, JSO
 const mem = {};
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 const POS = ['QB','RB','RB','WR','WR','WR','TE','D/ST','K'];
-let db = null, pid = get('pid', '') || newId(), name = get('name', ''), queue = get('queue', []);
+let db = null, auth = null, me = null, guest = get('guest', false), guestLast = false, name = get('name', ''), queue = get('queue', []);   // me: null for a new visitor, {id, email}; email is null for a player from before profiles
 let players = null, recent = [], older = [], state = 'wait', sending = false, last = null, retry = 0;
 let view = 'players', shown = 25;
 const pickd = { sc: get('sc', 'std') === 'ppr' ? 'ppr' : 'std', mode: get('mode', 'open') === 'blind' ? 'blind' : 'open', run: 'first' };   // which standings are on screen
 const held = new Set();                                   // seasons the server refused; kept in the queue and tried again next time
-put('pid', pid);
 
-/* ---------- username ---------- */
+/* ---------- profiles ---------- */
 const clean = s => s.normalize('NFC').replace(/\s+/g, ' ').trim();
 const same = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
-const takenBy = n => players && [...players].some(([id, x]) => id !== pid && same(x, n));
-function gate(note = '') {
-  $('unErr').textContent = note; $('unCancel').hidden = !name || !!note; $('unGo').textContent = name ? 'Save name' : 'Start playing';
-  if (!$('un').value) $('un').value = name;
+const signed = () => !!me?.email;
+const counted = p => p === me?.id && signed() || !!players?.get(p)?.acct;
+const oldSeasons = () => me && !me.email ? [...older, ...recent].filter(e => e.p === me.id).length : 0;   // saved before profiles existed
+const takenBy = n => players && [...players].some(([id, x]) => id !== me?.id && same(x.name, n) && (x.acct || [...older, ...recent].some(e => e.p === id)));
+const badName = n => [...n].length < 2 || [...n].length > 20 ? 'Use 2 to 20 characters for your username.' : !/^[\p{L}\p{N}\p{M} ._'’-]+$/u.test(n) ? 'Usernames can use letters, numbers, spaces and . _ - \' only.' : takenBy(n) ? 'Someone already has that username. If it’s yours, sign in, or open the game in the browser you used before.' : '';
+const FAIL = { exists: 'That email already has a profile. Enter its password to sign in.', email: 'Check the email address.', weak: 'Use at least 6 characters for the password.', wrong: 'That email and password don’t match. Try again or reset the password.', many: 'Too many tries. Wait a few minutes and try again.', network: 'No connection. Check your internet and try again.', off: 'Profiles aren’t switched on yet. You can play as a guest for now.' };
+let form = 'new', busy = false, sure = false;
+function gate(kind, note = '') {
+  form = kind; sure = false;
+  const n = oldSeasons(), keep = n && name;
+  $('gateT').textContent = { new: keep ? `Keep your seasons, ${name}` : 'Create your profile', in: 'Sign in', forgot: 'Reset your password', me: 'Your profile', name: 'Pick a username' }[kind];
+  $('gateP').textContent = { new: keep ? `Add an email to put your ${n} saved season${n > 1 ? 's' : ''} back on the leaderboard and play on any device.` : 'Your seasons count on the leaderboard, on any device. Only your username is shown.', in: 'Use the email you made your profile with.', forgot: 'Enter your email and we’ll send a link to choose a new password.', me: me?.email ? `Signed in as ${me.email}. Only your username is shown to others.` : '', name: 'This is the name shown on the leaderboard.' }[kind];
+  const has = { em: 'new in forgot', un: 'new me name', pw: 'new in' };
+  for (const k in has) { const on = has[k].split(' ').includes(kind); $(k + 'F').hidden = !on; $(k).required = on; }
+  $('pw').autocomplete = kind === 'new' ? 'new-password' : 'current-password'; $('pwHint').hidden = kind !== 'new';
+  $('unGo').textContent = { new: 'Create profile', in: 'Sign in', forgot: 'Send reset link', me: 'Save username', name: 'Save username' }[kind];
+  $('toIn').hidden = !['new', 'forgot'].includes(kind); $('toNew').hidden = kind !== 'in'; $('toForgot').hidden = kind !== 'in';
+  $('asGuest').hidden = signed() || !['new', 'in'].includes(kind); $('signOut').hidden = !signed();
+  $('unCancel').hidden = kind !== 'me';
+  if (!$('un').value && kind !== 'in') $('un').value = name;
+  $('unErr').textContent = note; $('gateN').textContent = window.store?.note || '';
   if (!$('gate').open) $('gate').showModal();
 }
-$('gate').addEventListener('cancel', e => { if (!name) e.preventDefault(); });
-$('gate').addEventListener('close', () => { if (!name) gate(); });        // required: it cannot be dismissed without a name
-$('unCancel').onclick = () => $('gate').close();
-$('unForm').onsubmit = e => {
-  e.preventDefault();
-  const n = clean($('un').value);
-  const bad = [...n].length < 2 || [...n].length > 20 ? 'Use 2 to 20 characters.' : !/^[\p{L}\p{N}\p{M} ._'’-]+$/u.test(n) ? 'Use letters, numbers, spaces and . _ - \' only.' : takenBy(n) ? 'Someone already has that name. Try another.' : '';
-  if (bad) { $('unErr').textContent = bad; $('un').focus(); return; }
-  name = n; put('name', n); $('un').value = ''; $('gate').close(); saveName(); draw();
+const settled = () => signed() ? !!name : guest;
+const shut = () => { $('pw').value = ''; $('un').value = ''; if ($('gate').open) $('gate').close(); draw(); };
+$('gate').addEventListener('cancel', e => { if (!settled()) e.preventDefault(); });
+$('gate').addEventListener('close', () => { if (!settled()) gate(signed() ? 'name' : form); });      // the first visit needs a choice: profile or guest
+$('unCancel').onclick = shut;
+$('toIn').onclick = () => gate('in'); $('toNew').onclick = () => gate('new'); $('toForgot').onclick = () => gate('forgot');
+$('asGuest').onclick = () => { guest = true; put('guest', true); shut(); };
+$('signOut').onclick = async () => {
+  const left = queue.some(q => q.u === me.id);
+  if (left && !sure) { $('unErr').textContent = 'Some seasons haven’t been saved yet. They’ll be sent when you next sign in here. Press Sign out again to continue.'; sure = true; return; }
+  try { await auth.signOut(); } catch { $('unErr').textContent = FAIL.network; return; }
+  me = null; setName(''); guest = false; put('guest', false); $('em').value = ''; shut(); if (!$('gate').open) gate('in');
 };
-$('rename').onclick = () => { $('un').value = name; gate(); };
+$('showPw').onchange = e => { $('pw').type = e.target.checked ? 'text' : 'password'; };
+const setName = n => { name = n; put('name', n); };
+$('unForm').onsubmit = async e => {
+  e.preventDefault(); if (busy) return;
+  const n = clean($('un').value), em = $('em').value.trim(), pw = $('pw').value, say = (t, f) => { $('unErr').textContent = t; if (f) $(f).focus(); };
+  if (!$('emF').hidden && !/^\S+@\S+\.\S+$/.test(em)) return say(FAIL.email, 'em');
+  if (!$('unF').hidden && badName(n)) return say(badName(n), 'un');
+  if (!$('pwF').hidden && pw.length < 6) return say(form === 'new' ? FAIL.weak : FAIL.wrong, 'pw');
+  if (form !== 'me' && form !== 'name' && !auth) return say(state === 'off' ? 'Profiles can’t be reached right now. You can play as a guest for now.' : 'Still connecting. Try again in a moment.');
+  if (form === 'new' && !players) return say('Still connecting. Try again in a moment.');
+  const old = oldSeasons();
+  if (form === 'in' && old && !sure) { sure = true; return say(`This browser has ${old} saved season${old > 1 ? 's' : ''}${name ? ` as ${name}` : ''}. Signing in to a different profile leaves them behind for good. To keep them, create a profile here instead. Press Sign in again to go ahead.`); }
+  busy = true; $('unGo').disabled = true; $('unErr').textContent = '';
+  try {
+    if (form === 'forgot') { await auth.reset(em); gate('in', 'If that email has a profile, a reset link is on its way. Check your spam folder too.'); return; }
+    if (form === 'new') { me = await auth.create(em, pw); setName(n); await saveName(); }
+    else if (form === 'in') { me = await auth.signIn(em, pw); setName(players?.get(me.id)?.name || ''); if (players && !name) { $('pw').value = ''; return gate('name'); } }
+    else { const was = name; setName(n); if (!await saveName()) { setName(was); return say('Your username couldn’t be saved. Try again.'); } }
+    held.clear(); shut(); send();
+  } catch (x) { if (x?.code === 'exists') gate('in', FAIL.exists); else say(FAIL[x?.code] || 'Something went wrong. Try again.'); }
+  finally { busy = false; $('unGo').disabled = false; }
+};
+const openProfile = () => { $('un').value = ''; gate(signed() ? 'me' : 'new'); };
+$('acct').onclick = $('rename').onclick = $('join').onclick = openProfile;
 async function saveName() {
-  if (!db || !players || !name || state === 'readonly' || players.get(pid) === name) return;
-  if (takenBy(name)) return gate('Someone already has that name. Try another.');
-  try { await db.doc('players/' + pid).set({ name, t: Date.now() }); } catch (e) { refused(e); }
+  if (!db || !signed() || !name) return false;
+  const r = players?.get(me.id); if (r?.acct && r.name === name) return true;
+  try { await db.doc('players/' + me.id).set({ name, t: Date.now(), acct: true }); players?.set(me.id, { name, acct: true }); return true; } catch { return false; }
 }
 
 /* ---------- saving ---------- */
-function refused(e) { if (e?.code === 'invalid_argument') state = 'readonly'; else if (['revoked', 'not_granted', 'capability_disabled', 'denied'].includes(e?.code)) state = 'off'; draw(); }
+const waiting = () => signed() ? queue.filter(q => q.u === me.id) : [];
 async function send() {
-  if (sending || !db || !queue.length || state === 'readonly' || state === 'off') return;
+  if (sending || !db || !name || !waiting().length || state === 'off') return;
   sending = true;
-  for (let q; (q = queue.find(x => !held.has(x.id)));) {
-    const { id, ...body } = q;
-    try { await db.doc('entries/' + id).set({ ...body, p: pid, n: name }); }
+  if (await saveName()) for (let q; (q = waiting().find(x => !held.has(x.id)));) {
+    const { id, u, ...body } = q;
+    try { await db.doc('entries/' + id).set({ ...body, p: u, n: name }); }
     catch (e) { if (e?.code === 'denied') { held.add(id); continue; }                 // one refused season must not block the rest
-      refused(e); if (state === 'live' || state === 'wait') setTimeout(send, Math.min(60000, 4000 * 2 ** retry++)); break; }
-    retry = 0; recent.some(x => x.id === id) || recent.unshift({ id, ...body, p: pid, n: name });
+      setTimeout(send, Math.min(60000, 4000 * 2 ** retry++)); break; }
+    retry = 0; recent.some(x => x.id === id) || recent.unshift({ id, ...body, p: u, n: name });
     queue = queue.filter(x => x.id !== id); put('queue', queue);
-  }
+  } else setTimeout(send, Math.min(60000, 4000 * 2 ** retry++));
   sending = false; draw();
 }
 window.league = {
-  record(e) { last = newId(); held.clear(); Object.assign(pickd, { sc: e.sc, mode: e.mode, run: e.rr ? 'rerun' : 'first' }); shown = 25; queue.push({ id: last, t: Date.now(), ...e }); put('queue', queue); draw(); send(); },
+  record(e) {
+    last = newId(); held.clear(); Object.assign(pickd, { sc: e.sc, mode: e.mode, run: e.rr ? 'rerun' : 'first' }); shown = 25;
+    if (signed()) { guestLast = false; queue.push({ id: last, u: me.id, t: Date.now(), ...e }); put('queue', queue); } else guestLast = true;   // a guest's season is never kept
+    draw(); send();
+  },
   typed: () => $('un').value, restore: v => { if (v && $('gate').open) $('un').value = v; }
 };
 
@@ -67,30 +116,28 @@ const str = (s, n) => typeof s === 'string' ? s.slice(0, n) : '';
 const read = d => { const x = d.data() || {}; return { id: d.id, p: str(x.p, 80), n: str(x.n, 40), t: +x.t || 0, w: Math.min(17, Math.max(0, Math.round(+x.w) || 0)), a: +x.a || 0, sc: x.sc === 'ppr' ? 'ppr' : 'std', mode: x.mode === 'blind' ? 'blind' : 'open', rr: +x.rr || 0, l: Array.isArray(x.l) ? x.l.slice(0, 9).map(s => str(s, 80)) : [] }; };
 async function connect() {
   const slow = setTimeout(() => { if (state === 'wait') { state = 'slow'; draw(); } }, 10000);
-  let d = null, u = null;
-  try { if (window.store) ({ db: d, user: u } = await window.store() || {}); else [d, u] = await Promise.all([window.claude?.use?.('db') ?? null, window.claude?.use?.('user') ?? null]); } catch {}
-  if (!d) { clearTimeout(slow); state = 'off'; return draw(); }
-  const uid = await u?.id?.(); if (uid) { pid = uid; put('pid', uid); }
-  if (await u?.can?.('data.write') === false) state = 'readonly';
-  db = d;
   const dead = () => { clearTimeout(slow); state = 'off'; draw(); };
+  let s = null; try { s = await window.store?.(); } catch {}
+  if (!s) { dead(); if (!guest) gate('new'); return; }
+  db = s.db; auth = s.auth; me = auth.me();
+  if (me) { let ch = false; for (const q of queue) if (!q.u) { q.u = me.id; ch = true; } if (ch) put('queue', queue); }        // seasons queued before profiles existed
+  if (!signed() && !guest) gate('new');
+  draw();
   let got = 0;
-  const ready = snap => { if (snap.metadata.fromCache) return false; if (++got >= 2) { clearTimeout(slow); if (state === 'wait' || state === 'slow') state = 'live'; } return true; };
-  let first = true;
-  db.collection('players').limit(1000).onSnapshot(s => {
-    players = new Map(s.docs.map(x => [x.id, str(x.data().name, 40)]).filter(x => x[1]));
-    if (ready(s) && first) {
-      first = false;
-      if (players.has(pid) && !same(players.get(pid), name)) { name = players.get(pid); put('name', name); $('un').value = ''; if ($('gate').open) $('gate').close(); }   // known on another device
-      else saveName();
-      send();
-    }
+  const ready = () => { if (++got >= 2) { clearTimeout(slow); if (state === 'wait' || state === 'slow') state = 'live'; } };
+  let first = true, paged = false;
+  db.collection('players').limit(5000).onSnapshot(s => {
+    players = new Map(s.docs.map(x => [x.id, { name: str(x.data().name, 40), acct: x.data().acct === true }]).filter(x => x[1].name));
+    ready();
+    const mine = me && players.get(me.id);
+    if (mine && !busy) setName(mine.name);
+    if (first) { first = false; if (signed()) { if (!name) gate('name'); else { saveName(); send(); } } }
+    if ($('gate').open && form === 'new' && !$('un').value) $('un').value = name;
     draw();
   }, dead);
-  let paged = false;
   db.collection('entries').orderBy('t', 'desc').limit(1000).onSnapshot(s => {
-    recent = s.docs.map(read);
-    if (ready(s) && !paged) { paged = true; if (recent.length === 1000) more(recent.at(-1).t); }
+    recent = s.docs.map(read); ready();
+    if (!paged) { paged = true; if (recent.length === 1000) more(recent.at(-1).t); if ($('gate').open && form === 'new' && !busy) gate('new', $('unErr').textContent); }
     draw();
   }, dead);
 }
@@ -100,30 +147,32 @@ async function more(before) {                             // past the live windo
 }
 
 /* ---------- drawing ---------- */
-const who = e => e.p === pid ? name || 'You' : players?.get(e.p) || e.n || 'Unknown player';
+const who = e => e.p === me?.id ? name || 'You' : players?.get(e.p)?.name || e.n || 'Unknown player';
 const rec = w => `${w}-${17 - w}`;
-function all() { const m = new Map(); for (const e of [...older, ...recent, ...queue.map(q => ({ ...q, p: pid, wait: true }))]) m.set(e.id, m.has(e.id) && e.wait ? m.get(e.id) : e); return [...m.values()]; }
+function all() { const m = new Map(); for (const e of [...older, ...recent, ...waiting().map(q => ({ ...q, p: q.u, wait: true }))].filter(e => counted(e.p))) m.set(e.id, m.has(e.id) && e.wait ? m.get(e.id) : e); return [...m.values()]; }
 const board = (e, b) => e.sc === b.sc && e.mode === b.mode && (e.rr > 0) === (b.run === 'rerun');
 const better = (a, b) => b.w - a.w || b.a - a.a || a.t - b.t;
 function draw() {
-  $('me').textContent = name ? `Playing as ${name}` : '';
-  $('rename').hidden = !name;
+  $('me').textContent = signed() ? name && `Playing as ${name}` : 'Playing as a guest';
+  $('rename').textContent = $('acct').textContent = signed() ? 'Profile' : 'Create profile';
   const every = all(), L = every.filter(e => board(e, pickd));
   for (const [id, v] of [['lbView', view], ['lbSc', pickd.sc], ['lbMode', pickd.mode], ['lbRun', pickd.run]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v);
-  $('lbNote').textContent = { wait: 'Connecting to the leaderboard…', slow: 'The leaderboard can’t be reached yet. Your seasons are kept on this device and sent when it connects.', off: window.store ? 'The shared leaderboard isn’t available right now. Your seasons are kept on this device and sent next time it is.' : 'The shared leaderboard isn’t available here, so you’re seeing only seasons from this device. Signing in to Claude may fix it.', readonly: 'You can see the leaderboard, but your access doesn’t allow saving to it. Ask the game’s owner to add you. Your seasons are kept on this device until then.', live: queue.some(x => !held.has(x.id)) ? 'Saving…' : held.size ? 'Some of your seasons haven’t been accepted by the leaderboard yet. They’re kept on this device and tried again next time you visit.' : '' }[state];
+  const off = oldSeasons();
+  $('lbNote').textContent = { wait: 'Connecting to the leaderboard…', slow: 'The leaderboard can’t be reached yet.', off: 'The shared leaderboard isn’t available right now.', live: '' }[state] || (off ? `Your ${off} saved season${off > 1 ? 's' : ''}${name ? ` as ${name}` : ''} will be back on the leaderboard once you create a profile in this browser.` : !waiting().length ? '' : waiting().some(x => !held.has(x.id)) ? 'Saving…' : 'Some of your seasons haven’t been accepted by the leaderboard yet. They’re kept on this device and tried again next time you visit.');
+  $('join').hidden = !guestLast || signed();
   const mine = last && every.find(e => e.id === last);
-  if (mine) { const R = every.filter(e => board(e, { ...mine, run: mine.rr ? 'rerun' : 'first' })).sort(better); $('saved').textContent = mine.wait ? (state === 'live' && !held.has(mine.id) ? 'Saving to the leaderboard…' : 'Kept on this device. Not on the shared leaderboard yet.') : `On the leaderboard: #${R.indexOf(mine) + 1} of ${R.length} in ${mine.sc === 'ppr' ? 'PPR' : 'Standard'}, stats ${mine.mode === 'blind' ? 'hidden' : 'shown'}, ${mine.rr ? 'reruns' : 'new drafts'}.`; } else $('saved').textContent = '';
+  if (mine) { const R = every.filter(e => board(e, { ...mine, run: mine.rr ? 'rerun' : 'first' })).sort(better); $('saved').textContent = mine.wait ? (state === 'live' && !held.has(mine.id) ? 'Saving to the leaderboard…' : 'Kept on this device. Not on the shared leaderboard yet.') : `On the leaderboard: #${R.indexOf(mine) + 1} of ${R.length} in ${mine.sc === 'ppr' ? 'PPR' : 'Standard'}, stats ${mine.mode === 'blind' ? 'hidden' : 'shown'}, ${mine.rr ? 'reruns' : 'new drafts'}.`; } else $('saved').textContent = last && guestLast ? 'Guest season: it won’t appear on the leaderboard. Create a profile and your next ones will.' : '';
   if (!L.length) { $('lbBody').innerHTML = '<p>No seasons in these standings yet.</p>'; $('lbMore').hidden = true; return; }
   let n;
   if (view === 'players') {
     const m = new Map();
     for (const e of L) { const r = m.get(e.p) || m.set(e.p, { p: e.p, e, n: 0, w: 0, best: 0, perfect: 0, t: e.t }).get(e.p); r.n++; r.w += e.w; r.best = Math.max(r.best, e.w); r.perfect += e.w === 17; }
     const R = [...m.values()].sort((a, b) => b.best - a.best || b.perfect - a.perfect || b.w / b.n - a.w / a.n || a.t - b.t); n = R.length;
-    $('lbBody').innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th>Best</th><th>17-0s</th><th>Avg wins</th><th>Seasons</th></tr></thead><tbody>${R.slice(0, shown).map((r, i) => `<tr${r.p === pid ? ' class="mine"' : ''}><td>${i + 1}</td><td>${esc(who(r.e))}</td><td>${rec(r.best)}</td><td>${r.perfect}</td><td>${(r.w / r.n).toFixed(1)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`;
+    $('lbBody').innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th>Best</th><th>17-0s</th><th>Avg wins</th><th>Seasons</th></tr></thead><tbody>${R.slice(0, shown).map((r, i) => `<tr${r.p === me?.id ? ' class="mine"' : ''}><td>${i + 1}</td><td>${esc(who(r.e))}</td><td>${rec(r.best)}</td><td>${r.perfect}</td><td>${(r.w / r.n).toFixed(1)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`;
   } else {
     const open = new Set([...$('lbBody').querySelectorAll('details[open]')].map(d => d.dataset.id));
     const R = L.sort(view === 'best' ? better : (a, b) => b.t - a.t); n = R.length;
-    $('lbBody').innerHTML = `<ol>${R.slice(0, shown).map((e, i) => `<li><details data-id="${esc(e.id)}"${open.has(e.id) ? ' open' : ''}${e.p === pid ? ' class="mine"' : ''}><summary><span>${view === 'best' ? i + 1 : ''}</span><span class="who">${esc(who(e))}<small>${esc([e.rr ? `rerun ${e.rr} of same team` : '', new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), e.wait ? 'not saved yet' : ''].filter(Boolean).join(' · '))}</small></span><span class="pts">${rec(e.w)}<small>${e.a.toFixed(1)} a week</small></span></summary><p>${e.l.map((s, j) => `<b>${POS[j]}</b> ${esc(s)}`).join('<br>')}</p></details></li>`).join('')}</ol>`;
+    $('lbBody').innerHTML = `<ol>${R.slice(0, shown).map((e, i) => `<li><details data-id="${esc(e.id)}"${open.has(e.id) ? ' open' : ''}${e.p === me?.id ? ' class="mine"' : ''}><summary><span>${view === 'best' ? i + 1 : ''}</span><span class="who">${esc(who(e))}<small>${esc([e.rr ? `rerun ${e.rr} of same team` : '', new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), e.wait ? 'not saved yet' : ''].filter(Boolean).join(' · '))}</small></span><span class="pts">${rec(e.w)}<small>${e.a.toFixed(1)} a week</small></span></summary><p>${e.l.map((s, j) => `<b>${POS[j]}</b> ${esc(s)}`).join('<br>')}</p></details></li>`).join('')}</ol>`;
   }
   $('lbMore').hidden = n <= shown; $('lbMore').textContent = `Show more (${n - shown} left)`;
 }
@@ -131,5 +180,5 @@ $('lbView').onclick = e => { if (e.target.dataset.v) { view = e.target.dataset.v
 for (const [id, k] of [['lbSc', 'sc'], ['lbMode', 'mode'], ['lbRun', 'run']]) $(id).onclick = e => { if (e.target.dataset.v) { pickd[k] = e.target.dataset.v; shown = 25; draw(); } };
 $('lbMore').onclick = () => { shown += 50; draw(); };
 $('toBoard').onclick = () => $('league').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-draw(); if (!name) gate(); connect();
+draw(); connect();
 }

@@ -9,7 +9,7 @@
 <meta property="og:description" content="Spin a team and a decade, draft nine real NFL players, and try to go 17-0.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b3a'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='7.5' fill='%23a4562a' transform='rotate(-35 16 16)'/%3E%3Cpath d='M11 19.500l10-7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=82543abe">
+<link rel="stylesheet" href="style.css?v=3e5de64a">
 </head>
 <body>
 <header>
@@ -23,6 +23,7 @@
       <button type="button" data-v="open">Shown</button><button type="button" data-v="blind">Hidden</button></fieldset>
     <button type="button" id="toBoard">Leaderboard</button>
     <button type="button" id="newS">New season</button>
+    <button type="button" id="acct">Create profile</button>
   </div>
 </header>
 <main>
@@ -50,11 +51,12 @@
   <section id="season" hidden>
     <div id="rec" aria-live="polite"></div>
     <p id="saved" role="status"></p>
+    <button type="button" id="join" hidden>Create profile</button>
     <div class="acts"><button type="button" id="again" class="go">New season</button><button type="button" id="replay">Same team, new schedule</button><button type="button" id="copy">Copy result</button></div>
     <ol id="weeks"></ol>
   </section>
   <section id="league" aria-label="Leaderboard">
-    <div class="lh"><h2>Leaderboard</h2><p id="me"></p><button type="button" id="rename" hidden>Change name</button></div>
+    <div class="lh"><h2>Leaderboard</h2><p id="me"></p><button type="button" id="rename">Create profile</button></div>
     <div class="lf">
       <fieldset id="lbView"><legend>Show</legend><button type="button" data-v="players">Players</button><button type="button" data-v="best">Best seasons</button><button type="button" data-v="new">Latest</button></fieldset>
       <fieldset id="lbSc"><legend>Scoring</legend><button type="button" data-v="std">Standard</button><button type="button" data-v="ppr">PPR</button></fieldset>
@@ -67,13 +69,16 @@
   </section>
 </main>
 <dialog id="gate" aria-labelledby="gateT">
-  <form id="unForm">
-    <h2 id="gateT">Pick a username</h2>
-    <p>Every season you finish is recorded under this name. Anyone who can open this game can see the leaderboard.</p>
-    <label for="un">Username</label>
-    <input id="un" type="text" maxlength="30" autocomplete="nickname" spellcheck="false" aria-describedby="unErr">
+  <form id="unForm" novalidate>
+    <h2 id="gateT"></h2>
+    <p id="gateP"></p>
+    <p id="gateN"></p>
+    <div id="emF"><label for="em">Email</label><input id="em" type="email" maxlength="200" autocomplete="email" spellcheck="false"></div>
+    <div id="unF"><label for="un">Username</label><input id="un" type="text" maxlength="30" autocomplete="nickname" spellcheck="false"></div>
+    <div id="pwF"><label for="pw">Password</label><input id="pw" type="password" maxlength="200"><small id="pwHint">At least 6 characters. Your browser can remember it for you.</small><label class="ck"><input type="checkbox" id="showPw">Show password</label></div>
     <p id="unErr" role="alert"></p>
-    <div class="acts"><button type="submit" id="unGo" class="go">Start playing</button><button type="button" id="unCancel" hidden>Cancel</button></div>
+    <div class="acts"><button type="submit" id="unGo" class="go"></button><button type="button" id="unCancel">Close</button></div>
+    <div class="links"><button type="button" id="toIn">I already have a profile</button><button type="button" id="toNew">Create a profile</button><button type="button" id="toForgot">Forgot password?</button><button type="button" id="asGuest">Play as a guest (seasons won’t count)</button><button type="button" id="signOut">Sign out</button></div>
   </form>
 </dialog>
 <footer>
@@ -81,7 +86,10 @@
   <details><summary>How it works</summary>
     <p>Each player is represented by his best season for that franchise in that decade, by fantasy points per game. A season counts if he played at least 60% of the schedule. Eras of 14, 16 and 17 games compare fairly because everything is per game.</p>
     <p>Weekly scores vary around that average by as much as real players at that position did from 1999 to 2025. Your 17 opponents are all-decade teams: the best nine from one franchise and era, such as the 1990s Cowboys. They get harder as the season goes on. You can swap one team and one era per draft.</p><p>Going 17-0 is meant to be rare. In testing, always taking the best scorer went undefeated about 1 time in 100, and drafting with position scarcity in mind about 3 in 100.</p>
-    <p>Every finished season is posted to the leaderboard, with separate standings for each scoring type, for Shown and Hidden stats, and for reruns of the same team. In Hidden, a player’s average appears once you draft him.</p>
+    <p>Every season finished with a profile is posted to the leaderboard. Guest seasons aren’t. There are separate standings for each scoring type, for Shown and Hidden stats, and for reruns of the same team. In Hidden, a player’s average appears once you draft him.</p>
+  </details>
+  <details><summary>Your profile and privacy</summary>
+    <p>Your email is used only to sign you in and reset your password. It isn’t shown to other players. Your username and seasons are public. Sign-in is handled by Google Firebase, so the game never stores your password itself.</p>
   </details>
   <details><summary>Scoring rules</summary>
     <p><b>Offense:</b> 1 point per 25 passing yards, 4 per passing touchdown, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing, receiving or return touchdown, 2 per two-point conversion, −2 per lost fumble. PPR adds 1 per catch.</p>
@@ -106,8 +114,8 @@
 <script src="vendor/firebase-auth-compat.js?v=0edbe631"></script>
 <script src="vendor/firebase-database-compat.js?v=9c03dd9b"></script>
 <script src="config.js?v=cd16d422"></script>
-<script src="store.js?v=0be158fd"></script>
-<script src="leaderboard.js?v=16420fed"></script>
+<script src="store.js?v=60b2f4dd"></script>
+<script src="leaderboard.js?v=b6f2e024"></script>
 <script src="game.js?v=8511d2da"></script>
 </body>
 </html>
