@@ -18,6 +18,13 @@
         "$other": { ".validate": false }
       }
     },
+    "photos": {
+      "$uid": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === $uid && auth.token.email != null",
+        ".validate": "newData.isString() && newData.val().length <= 20000 && (newData.val().matches(/^[A-Z][A-Z][A-Z]?$/) || newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+=*$/))"
+      }
+    },
     "entries": {
       ".read": true,
       ".indexOn": "t",

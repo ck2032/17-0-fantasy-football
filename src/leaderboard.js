@@ -34,14 +34,14 @@ function gate(kind, note = '') {
   form = kind; sure = false;
   const n = oldSeasons(), keep = n && name;
   $('gateT').textContent = { new: keep ? `Keep your seasons, ${name}` : 'Create your profile', in: 'Sign in', forgot: 'Reset your password', me: 'Your profile', name: 'Pick a username' }[kind];
-  $('gateP').textContent = { new: keep ? `Add an email to put your ${n} saved season${n > 1 ? 's' : ''} back on the leaderboard and play on any device.` : 'Your seasons count on the leaderboard, on any device. Only your username is shown.', in: 'Use the email you made your profile with.', forgot: 'Enter your email and we’ll send a link to choose a new password.', me: me?.email ? `Signed in as ${me.email}. Only your username is shown to others.` : '', name: 'This is the name shown on the leaderboard.' }[kind];
+  $('gateP').textContent = { new: keep ? `Add an email to put your ${n} saved season${n > 1 ? 's' : ''} back on the leaderboard and play on any device.` : 'Your seasons count on the leaderboard, on any device. Other players see only your username and photo.', in: 'Use the email you made your profile with.', forgot: 'Enter your email and we’ll send a link to choose a new password.', me: me?.email ? `Signed in as ${me.email}. Other players see only your username and photo.` : '', name: 'This is the name shown on the leaderboard.' }[kind];
   const has = { em: 'new in forgot', un: 'new me name', pw: 'new in' };
   for (const k in has) { const on = has[k].split(' ').includes(kind); $(k + 'F').hidden = !on; $(k).required = on; }
   $('pw').autocomplete = kind === 'new' ? 'new-password' : 'current-password'; $('pwHint').hidden = kind !== 'new';
   $('unGo').textContent = { new: 'Create profile', in: 'Sign in', forgot: 'Send reset link', me: 'Save username', name: 'Save username' }[kind];
   $('toIn').hidden = !['new', 'forgot'].includes(kind); $('toNew').hidden = kind !== 'in'; $('toForgot').hidden = kind !== 'in';
   $('asGuest').hidden = signed() || !['new', 'in'].includes(kind); $('signOut').hidden = !signed();
-  $('unCancel').hidden = $('stats').hidden = kind !== 'me'; if (kind === 'me') stats();
+  $('unCancel').hidden = $('stats').hidden = $('phF').hidden = kind !== 'me'; if (kind === 'me') { stats(); if (!$('gate').open) { $('phPick').hidden = true; $('phEdit').setAttribute('aria-expanded', 'false'); $('phMsg').textContent = ''; } photo(); }
   if (!$('un').value && kind !== 'in') $('un').value = name;
   $('unErr').textContent = note; $('gateN').textContent = window.store?.note || '';
   if (!$('gate').open) $('gate').showModal();
@@ -100,6 +100,49 @@ async function holdName() {                                // profiles made befo
   const r = players?.get(me.id); if (!r?.acct) return;
   try { if (!await db.value('names/' + nameKey(r.name))) await db.update({ ['names/' + nameKey(r.name)]: me.id }); } catch {}
 }
+/* ---------- profile photos ----------
+   photos/<uid> is a team code such as 'DAL' or a small JPEG data URL. Loaded one player at a time, only when shown. */
+const pics = new Map();
+const SHADOW = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="7.5"/><path d="M5 40C5 29 11 25 20 25S35 29 35 40Z"/></svg>';
+const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
+let due = 0;
+const later = () => { due ||= setTimeout(() => { due = 0; draw(); }, 60); };
+function face(p) {
+  if (p && db && !pics.has(p)) { pics.set(p, null); db.value('photos/' + p).then(v => { if (v && !pics.get(p)) { pics.set(p, v); later(); } }, () => {}); }
+  const v = pics.get(p), team = window.helmets?.teams[v];
+  return `<span class="av${team ? ' tm' : ''}">${team ? window.helmets.art(v) : typeof v === 'string' && JPEG.test(v) ? `<img src="${v}" alt="">` : SHADOW}</span>`;
+}
+async function setPhoto(v) {
+  if (busy || !signed()) return; busy = true; $('phMsg').textContent = 'Saving…';
+  try { await db.update({ ['photos/' + me.id]: v }); pics.set(me.id, v); $('phMsg').textContent = v ? 'Photo saved.' : 'Photo removed.'; $('phPick').hidden = true; $('phEdit').setAttribute('aria-expanded', 'false'); $('phEdit').focus(); }
+  catch { $('phMsg').textContent = 'Your photo couldn’t be saved. Try again.'; }
+  busy = false; photo(); draw();
+}
+function photo() {
+  $('phNow').innerHTML = face(me?.id); $('phOff').hidden = !pics.get(me?.id);
+  if (!$('phTeams').children.length && window.helmets) $('phTeams').innerHTML = Object.entries(window.helmets.teams).map(([f, n]) => `<button type="button" data-f="${f}" aria-label="${n}" title="${n}">${window.helmets.art(f)}</button>`).join('');
+  for (const b of $('phTeams').children) b.setAttribute('aria-pressed', b.dataset.f === pics.get(me?.id));
+}
+async function shrink(file) {                              // square, 160px, re-drawn: this also drops location and other hidden details
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = url; await img.decode();
+    const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 160); x.imageSmoothingQuality = 'high';
+    x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 160, 160);
+    for (const q of [.85, .7, .5, .3]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 20000 && JPEG.test(d)) return d; }
+  } finally { URL.revokeObjectURL(url); }
+  throw 0;
+}
+$('phEdit').onclick = () => { const o = $('phPick').hidden = !$('phPick').hidden; $('phEdit').setAttribute('aria-expanded', !o); $('phMsg').textContent = ''; };
+$('phTeams').onclick = e => { const b = e.target.closest('button'); if (b) setPhoto(b.dataset.f); };
+$('phOff').onclick = () => setPhoto(null);
+$('phUp').onclick = () => $('phFile').click();
+$('phFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d; try { d = await shrink(f); } catch { $('phMsg').textContent = 'That file couldn’t be opened as a picture. Try a JPG or PNG.'; return; }
+  setPhoto(d);
+};
 function stats() {
   const own = signed() ? all().filter(e => e.p === me.id) : [], col = ['open', 'blind'].map(m => own.filter(e => e.mode === m));
   const cell = f => col.map(L => `<td>${L.length ? f(L) : '–'}</td>`).join('');
@@ -176,7 +219,7 @@ const better = (a, b) => b.w - a.w || b.a - a.a || a.t - b.t;
 function draw() {
   $('me').textContent = signed() ? name && `Playing as ${name}` : 'Playing as a guest';
   $('rename').textContent = $('acct').textContent = signed() ? 'Profile' : 'Create profile';
-  if ($('gate').open && form === 'me') stats();
+  if ($('gate').open && form === 'me') { stats(); photo(); }
   const every = all(), L = every.filter(e => board(e, pickd));
   for (const [id, v] of [['lbView', view], ['lbSc', pickd.sc], ['lbMode', pickd.mode], ['lbRun', pickd.run]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === v);
   const off = oldSeasons();
@@ -190,11 +233,11 @@ function draw() {
     const m = new Map();
     for (const e of L) { const r = m.get(e.p) || m.set(e.p, { p: e.p, e, n: 0, w: 0, best: 0, perfect: 0, t: e.t }).get(e.p); r.n++; r.w += e.w; r.best = Math.max(r.best, e.w); r.perfect += e.w === 17; }
     const R = [...m.values()].sort((a, b) => b.best - a.best || b.perfect - a.perfect || b.w / b.n - a.w / a.n || a.t - b.t); n = R.length;
-    $('lbBody').innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th>Best</th><th>17-0s</th><th>Avg wins</th><th>Seasons</th></tr></thead><tbody>${R.slice(0, shown).map((r, i) => `<tr${r.p === me?.id ? ' class="mine"' : ''}><td>${i + 1}</td><td>${esc(who(r.e))}</td><td>${rec(r.best)}</td><td>${r.perfect}</td><td>${(r.w / r.n).toFixed(1)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`;
+    $('lbBody').innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th>Best</th><th>17-0s</th><th>Avg wins</th><th>Seasons</th></tr></thead><tbody>${R.slice(0, shown).map((r, i) => `<tr${r.p === me?.id ? ' class="mine"' : ''}><td>${i + 1}</td><td><span class="nm">${face(r.p)}<span>${esc(who(r.e))}</span></span></td><td>${rec(r.best)}</td><td>${r.perfect}</td><td>${(r.w / r.n).toFixed(1)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`;
   } else {
     const open = new Set([...$('lbBody').querySelectorAll('details[open]')].map(d => d.dataset.id));
     const R = L.sort(view === 'best' ? better : (a, b) => b.t - a.t); n = R.length;
-    $('lbBody').innerHTML = `<ol>${R.slice(0, shown).map((e, i) => `<li><details data-id="${esc(e.id)}"${open.has(e.id) ? ' open' : ''}${e.p === me?.id ? ' class="mine"' : ''}><summary><span>${view === 'best' ? i + 1 : ''}</span><span class="who">${esc(who(e))}<small>${esc([e.rr ? `rerun ${e.rr} of same team` : '', new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), e.wait ? 'not saved yet' : ''].filter(Boolean).join(' · '))}</small></span><span class="pts">${rec(e.w)}<small>${e.a.toFixed(1)} a week</small></span></summary><p>${e.l.map((s, j) => `<b>${POS[j]}</b> ${esc(s)}`).join('<br>')}</p></details></li>`).join('')}</ol>`;
+    $('lbBody').innerHTML = `<ol>${R.slice(0, shown).map((e, i) => `<li><details data-id="${esc(e.id)}"${open.has(e.id) ? ' open' : ''}${e.p === me?.id ? ' class="mine"' : ''}><summary><span>${view === 'best' ? i + 1 : ''}</span>${face(e.p)}<span class="who">${esc(who(e))}<small>${esc([e.rr ? `rerun ${e.rr} of same team` : '', new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), e.wait ? 'not saved yet' : ''].filter(Boolean).join(' · '))}</small></span><span class="pts">${rec(e.w)}<small>${e.a.toFixed(1)} a week</small></span></summary><p>${e.l.map((s, j) => `<b>${POS[j]}</b> ${esc(s)}`).join('<br>')}</p></details></li>`).join('')}</ol>`;
   }
   $('lbMore').hidden = n <= shown; $('lbMore').textContent = `Show more (${n - shown} left)`;
 }

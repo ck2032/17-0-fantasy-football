@@ -1,7 +1,7 @@
 /* Stand-in for the website's accounts and database, used only by the private preview page.
    Everything stays in this browser. Passwords are never kept or checked. */
 window.store = async () => {
-  const K = 'ff170.preview', mem = { accounts: {}, me: null, players: {}, names: {}, entries: {} };
+  const K = 'ff170.preview', mem = { accounts: {}, me: null, players: {}, names: {}, photos: {}, entries: {} };
   let d = mem; try { d = { ...mem, ...JSON.parse(localStorage.getItem(K)) }; } catch {}
   const subs = new Set(), save = () => { try { localStorage.setItem(K, JSON.stringify(d)); } catch {} subs.forEach(f => f()); };
   const query = (c, by, max = Infinity, lt = Infinity) => {
