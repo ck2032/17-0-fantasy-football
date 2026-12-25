@@ -43,7 +43,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;
 /* the jumbotron: floodlights on top, a steel cabinet around two LED screens and a ribbon board, on posts above the controls */
 #machine{display:grid;gap:30px;padding-top:20px}
 #machine .acts{background:linear-gradient(#39433e,#1f2723);border:2px solid #0b140f;border-radius:8px;padding:12px;box-shadow:inset 0 2px 0 rgb(255 255 255/.22),0 6px 0 #0d2f1a}
-#machine .acts{display:grid;grid-template-columns:1fr 1fr}#machine .go{grid-column:1/-1}#machine .acts button{padding-inline:6px}
+#machine .acts{display:grid;grid-template-columns:1fr 1fr}#machine .go{grid-column:1/-1}#machine .acts button{padding-inline:6px}#machine .acts button:not(.go){font-size:clamp(14px,4.2vw,16px)}
 #pool,#season{grid-column:1/-1}
 .board{position:relative;display:grid;grid-template-columns:2.1fr 1fr;gap:10px 12px;padding:12px 16px 16px;border:3px solid #0b140f;border-radius:8px;background:
 radial-gradient(circle,#0b140f 0 2px,#77857d 2.5px 4px,transparent 4.5px) 3px 3px/14px 14px no-repeat,radial-gradient(circle,#0b140f 0 2px,#77857d 2.5px 4px,transparent 4.5px) calc(100% - 3px) 3px/14px 14px no-repeat,
