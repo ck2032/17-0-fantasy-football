@@ -197,7 +197,7 @@ $('newS').onclick = () => {
   $('newS').textContent = 'Discard draft?'; sure = setTimeout(calm, 4000);
 };
 $('again').onclick = reset; $('replay').onclick = () => { if (S.res && rerunsLeft()) finish(); };
-const SITE = 'https://ck2032.github.io/17-0-fantasy-football/';      // where shared results point; build_site.py reads it too
+const SITE = 'https://play17and0.com/';      // where shared results point; build_site.py reads it too
 function brag() {
   const w = S.res.filter(r => r.a > r.b).length;
   return [`17-0 Fantasy Football: I went ${w}-${17 - w}${w === 17 ? '. A perfect season!' : ''}${S.mode === 'blind' ? ' with stats hidden' : ''}`, S.res.map(r => r.a > r.b ? '🟩' : '🟥').join(''), '',
